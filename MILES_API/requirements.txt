@@ -1,0 +1,10 @@
+# MILES_API - Dépendances de production
+# Python 3.10+
+
+# SQLite est fourni par la bibliothèque standard Python (aucune dépendance externe)
+
+fastapi>=0.110.0,<0.150.0
+uvicorn>=0.30.0,<0.35.0
+httpx>=0.27.0,<0.29.0
+pydantic>=2.7.0,<2.16.0
+pydantic-settings>=2.3.0,<2.16.0

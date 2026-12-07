@@ -1,0 +1,36 @@
+# MILES_API - Fichiers ignorés par Git
+
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers d'environnement (contiennent des secrets)
+.env
+.env.local
+.env.production
+
+# Base de données SQLite
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Journaux
+logs/*.log
+logs/*.log.*
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Rapports de tests
+*.csv
+htmlcov/
+.coverage
+.pytest_cache/

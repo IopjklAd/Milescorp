@@ -1,0 +1,27 @@
+# MILES_WIFI_TEST - Fichiers exclus de Git
+
+# Identifiants Wi-Fi réels (NE JAMAIS committer)
+wifi_config.h
+
+# Fichiers de build Arduino
+*.bin
+*.elf
+*.hex
+*.map
+*.o
+*.a
+*.asm
+
+# Dossiers IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs
+*.log
+serial.log
+
+# OS
+.DS_Store
+Thumbs.db

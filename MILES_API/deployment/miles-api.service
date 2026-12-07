@@ -1,0 +1,22 @@
+[Unit]
+Description=MILES_API - Interface API centrale du projet MILES
+After=network.target
+
+[Service]
+Type=simple
+User=miles
+Group=miles
+WorkingDirectory=/opt/miles/MILES_API
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/miles/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+# Sécurité
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/miles/MILES_API/data /opt/miles/MILES_API/logs
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

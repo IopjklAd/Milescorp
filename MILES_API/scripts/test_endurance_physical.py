@@ -113,15 +113,26 @@ def main():
             # If we're past the deadline, wait only the remaining time
             if current_time < target_time:
                 time_to_sleep = target_time - current_time
-                # But limit sleep to avoid oversleep if significantly behind
-                if time_to_sleep > 0:
-                    time.sleep(min(time_to_sleep, 10))  # Max 10s sleep at a time
+                # Sleep the full remaining time without arbitrary cap.
+                # Use short sleeps to avoid blocking indefinitely if something goes wrong.
+                elapsed_since_start = time.monotonic() - start_time
+                # If significantly behind schedule, yield control and try to catch up
+                if time_to_sleep > 100:  # > 100ms delay
+                    # Sleep in chunks of max 1s to allow interrupt/checks
+                    chunks = int(time_to_sleep / 1) + 1
+                    for _ in range(chunks):
+                        if time.monotonic() - start_time > DURATION:
+                            break
+                        time.sleep(min(1.0, time_to_sleep))
+                        time_to_sleep = target_time - time.monotonic()
+                        if time_to_sleep <= 0:
+                            break
                 else:
-                    # Very behind, sleep minimally
-                    time.sleep(0.1)
+                    time.sleep(time_to_sleep)
             else:
                 # We're exactly at or past the deadline
-                time.sleep(0.1)  # Brief pause before processing
+                # Brief pause before processing - no long sleep
+                time.sleep(0.05)
             
             # Measure duration of processing
             process_start = time.monotonic()

@@ -15,7 +15,7 @@ from app.config import settings, START_TIME
 from app.services.database import db
 from app.services.device_monitor import esp32_monitor
 from app.services.esp32_client import esp32_client
-from app.routes import health, system, esp32, web, logs
+from app.routes import health, system, esp32, web, logs, sensors
 
 logger = logging.getLogger("miles.ai_providers.remote")
 
@@ -78,6 +78,7 @@ app.add_middleware(
 
 # Inclure les routes
 app.include_router(health.router, prefix="/api/v1")
+app.include_router(sensors.router, prefix="/api/v1/sensors")
 app.include_router(system.router, prefix="/api/v1/system")
 app.include_router(esp32.router, prefix="/api/v1/esp32")
 app.include_router(web.router, prefix="/api/v1")

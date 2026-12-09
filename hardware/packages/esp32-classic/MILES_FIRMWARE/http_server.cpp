@@ -1,0 +1,329 @@
+/*
+ * MILES_FIRMWARE — Implémentation HttpServer
+ */
+
+#include "http_server.h"
+#include <esp_random.h>
+#include "json_helpers.h"
+#include "hardware_config.h"
+
+HttpServer::HttpServer(WifiManager& wifi)
+  : _wifi(wifi), _server(WEB_PORT)
+{
+}
+
+void HttpServer::begin() {
+  // Routes historiques
+  _server.on("/", HTTP_GET, std::bind(&HttpServer::handleRoot, this));
+  _server.on("/api/health", HTTP_GET, std::bind(&HttpServer::handleHealth, this));
+  _server.on("/api/status", HTTP_GET, std::bind(&HttpServer::handleStatus, this));
+  _server.on("/api/ping", HTTP_GET, std::bind(&HttpServer::handlePing, this));
+  _server.on("/api/echo", HTTP_POST, std::bind(&HttpServer::handleEcho, this));
+  _server.on("/api/telemetry", HTTP_GET, std::bind(&HttpServer::handleTelemetry, this));
+
+  // Nouvelles routes
+  _server.on("/api/capabilities", HTTP_GET, std::bind(&HttpServer::handleCapabilities, this));
+  _server.on("/api/sensors", HTTP_GET, std::bind(&HttpServer::handleSensors, this));
+
+  _server.onNotFound(std::bind(&HttpServer::handleNotFound, this));
+
+  _server.begin();
+}
+
+void HttpServer::handleClient() {
+  _server.handleClient();
+}
+
+void HttpServer::setDistanceReading(const DistanceReading& r) {
+  _lastDistance = r;
+}
+
+void HttpServer::setButtonReading(const ButtonReading& r) {
+  _lastButton = r;
+}
+
+// ---------------------------------------------------------------------------
+// Handlers
+// ---------------------------------------------------------------------------
+
+void HttpServer::handleRoot() {
+  _requestCount++;
+  String html;
+  html += F("<!DOCTYPE html><html><head><meta charset='utf-8'><title>MILES_FIRMWARE</title></head><body>");
+  html += F("<h1>MILES_FIRMWARE</h1>");
+  html += F("<p>Version: "); html += FIRMWARE_VERSION; html += F("</p>");
+  html += F("<p>Routes: <a href='/api/health'>/api/health</a>, <a href='/api/status'>/api/status</a>, ");
+  html += F("<a href='/api/ping'>/api/ping</a>, <a href='/api/telemetry'>/api/telemetry</a>, ");
+  html += F("<a href='/api/sensors'>/api/sensors</a>, <a href='/api/capabilities'>/api/capabilities</a></p>");
+  html += F("<p>Uptime: "); html += (millis() - _wifi.info().connectStartTime); html += F(" ms</p>");
+  html += F("</body></html>");
+  _server.sendHeader(F("Content-Type"), F("text/html; charset=utf-8"));
+  _server.send(200, F("text/html; charset=utf-8"), html);
+}
+
+void HttpServer::handleHealth() {
+  _requestCount++;
+  String json = buildHealthJson();
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+String HttpServer::buildHealthJson() {
+  String ip = _wifi.info().connected ? _wifi.info().localIP : String("non connecte");
+  String statusStr = _wifi.info().connected ? F("connected") : F("disconnected");
+  String uptime = String(millis() - _wifi.info().connectStartTime);
+
+  String json = "{";
+  json += F("\"status\":\"ok\",");
+  json += F("\"wifi_status\":\""); json += statusStr; json += F("\",");
+  json += F("\"ip\":\""); json += jsonEscape(ip); json += F("\",");
+  json += F("\"uptime_ms\":"); json += uptime; json += F(",");
+  json += F("\"uptime\":\""); json += String(uptime); json += F("\",");
+  json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
+  json += FIRMWARE_VERSION; json += F("\"");
+  json += F("}");
+  return json;
+}
+
+void HttpServer::handleStatus() {
+  _requestCount++;
+  String json = buildStatusJson();
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+String HttpServer::buildStatusJson() {
+  const WifiInfo& info = _wifi.info();
+  String ip = info.connected ? info.localIP : String("non connecte");
+  String statusStr = info.connected ? F("connected") : F("disconnected");
+  String uptime = String(millis() - info.connectStartTime);
+
+  String json = "{";
+  json += F("\"device_id\":\""); json += jsonEscape(info.macAddress); json += F("\",");
+  json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
+  json += FIRMWARE_VERSION; json += F("\",");
+  json += F("\"chip\":\""); json += jsonEscape(info.chipModel); json += F("\",");
+  json += F("\"chip_cores\":"); json += info.chipCores; json += F(",");
+  json += F("\"chip_revision\":"); json += info.chipRevision; json += F(",");
+  json += F("\"wifi_status\":\""); json += statusStr; json += F("\",");
+  json += F("\"ip\":\""); json += jsonEscape(ip); json += F("\",");
+  json += F("\"gateway\":\""); json += jsonEscape(info.gatewayIP); json += F("\",");
+  json += F("\"subnet_mask\":\""); json += jsonEscape(info.subnetMask); json += F("\",");
+  json += F("\"mac_address\":\""); json += jsonEscape(info.macAddress); json += F("\",");
+  json += F("\"rssi\":"); json += info.rssi; json += F(",");
+  json += F("\"wifi_channel\":"); json += info.channel; json += F(",");
+  json += F("\"uptime_ms\":"); json += uptime; json += F(",");
+  json += F("\"uptime\":\""); json += String(uptime); json += F("\",");
+  json += F("\"connect_time_ms\":"); json += info.connectDurationMs; json += F(",");
+  json += F("\"free_heap\":"); json += ESP.getFreeHeap(); json += F(",");
+  json += F("\"request_count\":"); json += _requestCount; json += F(",");
+  json += F("\"reconnect_count\":"); json += _wifi.counters().reconnectCount; json += F(",");
+  json += F("\"reconnect_attempts\":"); json += _wifi.counters().reconnectAttempts;
+  json += F("}");
+  return json;
+}
+
+void HttpServer::handlePing() {
+  _requestCount++;
+  String json = F("{\"ping\":\"ok\",\"timestamp_ms\":");
+  json += millis();
+  json += F("}");
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+void HttpServer::handleEcho() {
+  _requestCount++;
+  String body = _server.arg("plain");
+
+  if (body.length() == 0) {
+    _server.sendHeader(F("Content-Type"), F("application/json"));
+    _server.send(400, F("application/json"), F("{\"error\":\"corps vide\"}"));
+    return;
+  }
+
+  if (body.length() > MAX_JSON_BODY) {
+    _server.sendHeader(F("Content-Type"), F("application/json"));
+    _server.send(413, F("application/json"), F("{\"error\":\"corps trop volumineux\"}"));
+    return;
+  }
+
+  if (!isValidJSON(body)) {
+    _server.sendHeader(F("Content-Type"), F("application/json"));
+    _server.send(400, F("application/json"), F("{\"error\":\"JSON invalide\"}"));
+    return;
+  }
+
+  String json = F("{\"echo\":");
+  json += body;
+  json += F(",\"received_ms\":");
+  json += millis();
+  json += F("}");
+
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+void HttpServer::handleTelemetry() {
+  _requestCount++;
+  _telemetryCounter++;
+  const WifiInfo& info = _wifi.info();
+  String ip = info.connected ? info.localIP : String("non connecte");
+  String statusStr = info.connected ? F("connected") : F("disconnected");
+  String uptime = String(millis() - info.connectStartTime);
+
+  String json = "{";
+  json += F("\"telemetry\":\"ok\",");
+  json += F("\"counter\":"); json += _telemetryCounter; json += F(",");
+  json += F("\"wifi_status\":\""); json += statusStr; json += F("\",");
+  json += F("\"ip\":\""); json += jsonEscape(ip); json += F("\",");
+  json += F("\"rssi\":"); json += info.rssi; json += F(",");
+  json += F("\"wifi_channel\":"); json += info.channel; json += F(",");
+  json += F("\"uptime_ms\":"); json += uptime; json += F(",");
+  json += F("\"uptime\":\""); json += uptime; json += F("\",");
+  json += F("\"free_heap\":"); json += ESP.getFreeHeap(); json += F(",");
+  json += F("\"simulated\":false");
+  json += F("}");
+
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+void HttpServer::handleCapabilities() {
+  _requestCount++;
+  String json = buildCapabilitiesJson();
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+String HttpServer::buildCapabilitiesJson() {
+  String json = "{";
+  json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
+  json += FIRMWARE_VERSION; json += F("\",");
+  json += F("\"capabilities\":[");
+  json += F("\"wifi-sta\",\"http-server\",\"json-api\",\"vl53l3cx-distance\",\"button-digital\",\"ir-emitter\",\"led-output\"");
+  json += F("],");
+  json += F("\"routes\":[\"/\",\"api/health\",\"api/status\",\"api/ping\",\"api/echo\",\"api/telemetry\",\"api/capabilities\",\"api/sensors\"],");
+  json += F("\"sensors\":[\"distance_01\",\"button_01\"],");
+  json += F("\"ir_enabled\":false,");
+  json += F("\"led_enabled\":false,");
+  json += F("\"i2c_addr\":\"0x29\",");
+  json += F("\"i2c_freq_hz\":"); json += VL53_I2C_FREQ; json += F(",");
+  json += F("\"button_gpio\":"); json += PIN_BUTTON; json += F(",");
+  json += F("\"ir_gpio\":"); json += PIN_IR; json += F(",");
+  json += F("\"led_gpio\":"); json += PIN_LED;
+  json += F("}");
+  return json;
+}
+
+void HttpServer::handleSensors() {
+  _requestCount++;
+  String json = buildSensorsJson();
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(200, F("application/json"), json);
+}
+
+String HttpServer::buildSensorsJson() {
+  unsigned long now = millis();
+  String uptime_ms = String(now);
+
+  // Générer un boot_id stable basé sur l'adresse MAC et le temps de boot
+  String device_id = _wifi.info().macAddress;
+  if (device_id.length() == 0) device_id = "esp32_unknown";
+  static const String boot_id =
+      String("boot-") +
+      String(esp_random(), HEX) + "-" +
+      String(esp_random(), HEX) + "-" +
+      String(esp_random(), HEX) + "-" +
+      String(esp_random(), HEX);
+
+  String json = "{";
+  json += F("\"schema_version\":\"1.0\",");
+  json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
+  json += FIRMWARE_VERSION; json += F("\",");
+  json += F("\"device_id\":\""); json += jsonEscape(device_id); json += F("\",");
+  json += F("\"boot_id\":\""); json += jsonEscape(boot_id); json += F("\",");
+  json += F("\"uptime_ms\":"); json += uptime_ms; json += F(",");
+  json += F("\"sensors\":[");
+
+  // --- Capteur de distance ---
+  json += F("{");
+  json += F("\"id\":\"distance_01\",");
+  json += F("\"type\":\"distance\",");
+  json += F("\"online\":");
+  json += _lastDistance.available ? F("true") : F("false");
+  json += F(",");
+  json += F("\"reading\":");
+  if (_lastDistance.available && _lastDistance.valid) {
+    json += _lastDistance.distance_mm;
+  } else {
+    json += F("null");
+  }
+  json += F(",");
+  json += F("\"unit\":\"mm\",");
+  json += F("\"validity\":\"");
+  if (!_lastDistance.available) json += F("unavailable");
+  else if (!_lastDistance.valid) json += F("invalid");
+  else if ((now - _lastDistance.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) json += F("stale");
+  else json += F("valid");
+  json += F("\",");
+  json += F("\"sequence\":"); json += _lastDistance.sequence; json += F(",");
+  json += F("\"sampled_at_ms\":"); json += _lastDistance.sampled_at_ms; json += F(",");
+  json += F("\"age_ms\":"); json += (now - _lastDistance.sampled_at_ms); json += F(",");
+  json += F("\"range_status\":"); json += _lastDistance.range_status; json += F(",");
+  json += F("\"error\":");
+  if (_lastDistance.error.length() == 0) {
+    json += F("null");
+  } else {
+    json += F("\"");
+    json += jsonEscape(_lastDistance.error);
+    json += F("\"");
+  }
+  json += F("}");
+
+  // --- Capteur bouton ---
+  json += F(",{");
+  json += F("\"id\":\"button_01\",");
+  json += F("\"type\":\"binary\",");
+  json += F("\"online\":");
+  json += _lastButton.available ? F("true") : F("false");
+  json += F(",");
+  json += F("\"reading\":");
+  if (_lastButton.available && _lastButton.valid) {
+    json += _lastButton.reading;
+  } else {
+    json += F("null");
+  }
+  json += F(",");
+  json += F("\"unit\":\"1\",");
+  json += F("\"validity\":\"");
+  if (!_lastButton.available) json += F("unavailable");
+  else if (!_lastButton.valid) json += F("invalid");
+  else if ((now - _lastButton.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) json += F("stale");
+  else json += F("valid");
+  json += F("\",");
+  json += F("\"sequence\":"); json += _lastButton.sequence; json += F(",");
+  json += F("\"sampled_at_ms\":"); json += _lastButton.sampled_at_ms; json += F(",");
+  json += F("\"age_ms\":"); json += (now - _lastButton.sampled_at_ms); json += F(",");
+  json += F("\"error\":");
+  if (_lastButton.error.length() == 0) {
+    json += F("null");
+  } else {
+    json += F("\"");
+    json += jsonEscape(_lastButton.error);
+    json += F("\"");
+  }
+  json += F("}");
+
+  json += F("]}");
+  return json;
+}
+
+void HttpServer::handleNotFound() {
+  _requestCount++;
+  String message = F("{\"error\":\"route introuvable\",\"path\":\"");
+  message += jsonEscape(_server.uri());
+  message += F("\"}");
+  _server.sendHeader(F("Content-Type"), F("application/json"));
+  _server.send(404, F("application/json"), message);
+}

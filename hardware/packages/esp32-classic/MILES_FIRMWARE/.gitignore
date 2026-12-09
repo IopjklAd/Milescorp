@@ -1,0 +1,28 @@
+# Private configuration
+wifi_config.h
+.env
+.env.*
+!.env.example
+
+# Generated build outputs
+build/
+output/
+.pio/
+*.bin
+*.elf
+*.map
+*.o
+*.a
+*.exe
+*.hex
+*.gcno
+*.gcda
+*.gcov
+*.log
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

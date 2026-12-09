@@ -1,0 +1,92 @@
+/*
+ * MILES_FIRMWARE — Configuration matérielle (ESP32 classique)
+ * ============================================================
+ *
+ * Ce fichier définit toutes les constantes matérielles du firmware
+ * MILES_FIRMWARE version 0.1.0-dev.1.
+ *
+ * Broches (ESP32 Dev Module, FQBN esp32:esp32:esp32) :
+ *   GPIO4  : Émetteur IR (actionneur, désactivé par défaut)
+ *   GPIO5  : Bouton (INPUT_PULLUP, état actif bas)
+ *   GPIO13 : LED optionnelle (résistance 330 ohms en série)
+ *   GPIO16 : XSHUT du capteur VL53L3CX (actif bas)
+ *   GPIO21 : SCL I²C
+ *   GPIO22 : SDA I²C
+ *
+ * Adresse I²C du VL53L3CX : 0x29
+ * Fréquence I²C           : 100 kHz
+ * Buffer I²C              : 256 octets
+ * Budget temporel VL53    : 50 000 µs
+ * Intervalle publication  : 2 secondes (initial)
+ *
+ * Aucun identifiant Wi-Fi n'est inclus ici. Voir wifi_config.example.h.
+ */
+
+#ifndef MILES_HARDWARE_CONFIG_H
+#define MILES_HARDWARE_CONFIG_H
+
+#include <Arduino.h>
+
+// ---------------------------------------------------------------------------
+// Nom et version du firmware
+// ---------------------------------------------------------------------------
+static const char FIRMWARE_NAME[]    = "MILES_FIRMWARE";
+static const char FIRMWARE_VERSION[] = "0.1.0-dev.1";
+
+// ---------------------------------------------------------------------------
+// Broches GPIO
+// ---------------------------------------------------------------------------
+static const int PIN_IR          = 4;   // Émetteur IR
+static const int PIN_BUTTON      = 5;   // Bouton (INPUT_PULLUP, actif bas)
+static const int PIN_LED         = 13;  // LED optionnelle
+static const int PIN_VL53_XSHUT  = 16;  // Reset VL53L3CX (actif bas)
+static const int PIN_I2C_SDA     = 22;  // I²C données
+static const int PIN_I2C_SCL     = 21;  // I²C horloge
+
+// ---------------------------------------------------------------------------
+// Capteur de distance VL53L3CX
+// ---------------------------------------------------------------------------
+static const uint8_t VL53_I2C_ADDR         = 0x29;
+static const uint32_t VL53_I2C_FREQ        = 100000UL;   // 100 kHz
+static const size_t   VL53_I2C_BUFFER_SIZE = 256;        // octets
+static const uint32_t VL53_TIMING_BUDGET   = 50000UL;    // µs
+static const uint32_t VL53_READ_TIMEOUT_MS = 500UL;      // délai lecture
+static const uint32_t VL53_PERIOD_MS       = 2000UL;     // intervalle publication
+
+// Plage de distance valide (mm)
+static const int16_t VL53_DIST_MIN_MM = 1;
+static const int16_t VL53_DIST_MAX_MM = 4000;
+
+// Seuil de fraîcheur : une mesure valide devient "stale" si son âge dépasse ce seuil (ms).
+static const uint32_t SENSOR_STALE_THRESHOLD_MS = 5000;
+
+// ---------------------------------------------------------------------------
+// Bouton
+// ---------------------------------------------------------------------------
+static const uint32_t BUTTON_DEBOUNCE_MS = 50;
+
+// ---------------------------------------------------------------------------
+// Émetteur IR
+// ---------------------------------------------------------------------------
+static const uint32_t IR_FREQUENCY_HZ = 38000;
+static const uint8_t  IR_LEDC_CHANNEL = 0;
+static const uint8_t  IR_LEDC_RESOLUTION = 8;
+
+// ---------------------------------------------------------------------------
+// Serveur HTTP
+// ---------------------------------------------------------------------------
+static const uint16_t WEB_PORT           = 80;
+static const size_t   MAX_JSON_BODY      = 1024;  // taille max corps JSON POST
+static const uint32_t CONNECT_TIMEOUT_MS = 30000UL;
+static const uint32_t RECONNECT_INTERVAL_MS = 10000UL;
+
+// ---------------------------------------------------------------------------
+// Évitement du débordement de millis()
+// (millis() retourne unsigned long, déborde après ~49,7 jours)
+// ---------------------------------------------------------------------------
+static inline bool elapsed_ms(unsigned long start, unsigned long now, unsigned long interval) {
+  // Gère correctement le débordement de millis() (arithmétique modulaire)
+  return (now - start) >= interval;
+}
+
+#endif // MILES_HARDWARE_CONFIG_H

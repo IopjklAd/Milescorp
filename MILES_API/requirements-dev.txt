@@ -1,0 +1,7 @@
+# MILES_API qualification dependencies
+-r requirements.txt
+
+pytest==8.4.2
+pytest-asyncio==0.25.3
+pytest-cov==7.1.0
+coverage==7.18.0

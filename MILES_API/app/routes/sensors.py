@@ -9,7 +9,7 @@ Fournit les endpoints suivants :
 - Télémétrie agrégée (GET /api/v1/sensors/telemetry)
 """
 
-from fastapi import APIRouter, Query, Path, HTTPException
+from fastapi import APIRouter, Query, Path, HTTPException, Depends
 from typing import Optional, List
 from datetime import datetime
 
@@ -24,20 +24,49 @@ from app.models.sensor import (
     SensorType,
 )
 from app.services.sensor_service import SensorService
-from app.services.database import Database
+from app.services.database import Database, db as global_db
 from app.providers.base import BaseProvider, SimulatedProvider
 
 router = APIRouter(prefix="/api/v1/sensors", tags=["sensors"])
 
 
-# Dependency injection helpers
+class UnavailableProvider(BaseProvider):
+    @property
+    def supported_sensor_types(self) -> tuple:
+        return ()
+
+    def get_sensor(self, sensor_id):
+        return None
+
+    def get_measurement(self, sensor_id):
+        return None
+
+    def get_all_sensors(self):
+        return {}
+
+    def update_sensor_state(self, sensor_id, online, error=None):
+        raise RuntimeError("Physical provider unavailable")
+
+
+_default_provider = UnavailableProvider()
+
+
+async def get_database() -> Database:
+    return global_db
+
+
+async def get_provider() -> BaseProvider:
+    return _default_provider
+
+
 def _get_service(
-    provider: BaseProvider = ...,
-    database: Database = ...,
+    provider: Optional[BaseProvider],
+    database: Database
 ) -> SensorService:
-    """Récupère l'instance du service capteur."""
-    from app.services.sensor_service import get_sensor_service
-    return get_sensor_service(provider, database)
+    return SensorService(
+        provider if provider is not None else _default_provider,
+        database
+    )
 
 
 @router.get(
@@ -51,8 +80,8 @@ async def list_sensors(
         None,
         description="Filtrer par origine des données (real/simulated/unknown)",
     ),
-    db: Database = ...,
-    provider: BaseProvider = ...,
+    db: Database = Depends(get_database),
+    provider: BaseProvider = Depends(get_provider),
 ) -> dict:
     """Liste tous les capteurs ou filtre par origine."""
     service = _get_service(provider, db)
@@ -61,7 +90,7 @@ async def list_sensors(
     # Filtrer par origine si spécifié
     if origin is not None:
         states = {
-            sid: s for sid, s in states.items() if s.data_origin == origin
+            sid: s for sid, s in states.items() if s.last_reading_origin == origin
         }
 
     sensors = []
@@ -75,11 +104,11 @@ async def list_sensors(
                 "last_reading_at": state.last_reading_at.isoformat()
                 if state.last_reading_at
                 else None,
-                "unit": state.unit,
+                "unit": last_measure["unit"] if last_measure else None,
                 "location": state.location,
-                "total_measurements": len(service.get_measurements_history(sensor_id)),
-                "online": state.online,
-                "data_origin": state.data_origin.value,
+                "total_measurements": service.count_measurements(sensor_id),
+                "online": state.is_online(),
+                "data_origin": (state.last_reading_origin or DataOrigin.UNKNOWN).value,
                 "consecutive_failures": state.consecutive_failures,
                 "schema_version": state.schema_version,
             }
@@ -93,6 +122,113 @@ async def list_sensors(
 
 
 @router.get(
+    "/availability",
+    response_model=dict,
+    summary="Disponibilité générale",
+    description="Retourne le statut de disponibilité de tous les capteurs.",
+)
+async def get_availability(db: Database = Depends(get_database), provider: BaseProvider = Depends(get_provider)) -> dict:
+    """Retourne la disponibilité générale de tous les capteurs."""
+    service = _get_service(provider, db)
+    states = service.get_all_sensor_states()
+
+    online_count = sum(1 for s in states.values() if s.is_online())
+    unavailable_count = sum(
+        1 for s in states.values() if not s.is_online()
+    )
+    stale_count = sum(1 for s in states.values() if service.is_stale_by_sensor(s.id))
+
+    return {
+        "total_sensors": len(states),
+        "online_sensors": online_count,
+        "unavailable_sensors": unavailable_count,
+        "stale_sensors": stale_count,
+        "detailed": {
+            sid: {
+                "online": s.is_online(),
+                "last_seen": s.last_seen.isoformat() if s.last_seen else None,
+                "consecutive_failures": s.consecutive_failures,
+                "data_origin": (s.last_reading_origin or DataOrigin.UNKNOWN).value,
+            }
+            for sid, s in states.items()
+        },
+    }
+
+
+@router.get(
+    "/telemetry",
+    response_model=dict,
+    summary="Télémétrie agrégée",
+    description="Retourne des statistiques agrégées sur toutes les mesures.",
+)
+async def get_telemetry(
+    db: Database = Depends(get_database),
+    provider: BaseProvider = Depends(get_provider)
+) -> dict:
+    """Retourne la télémétrie agrégée."""
+    conn = db._get_connection()
+    cursor = conn.cursor()
+    origin = (
+        "simulated" if provider.is_simulated else "real"
+    )
+
+    # Compter le total des mesures
+    cursor.execute(
+        "SELECT COUNT(*) FROM sensor_readings "
+        "WHERE data_origin = ?", (origin,)
+    )
+    total_measurements = cursor.fetchone()[0]
+
+    cursor.execute(
+        """SELECT sensor_id, unit, data_origin,
+                  COUNT(*), MIN(value), MAX(value), AVG(value)
+           FROM sensor_readings
+           WHERE data_validity = 'valid' AND data_origin = ?
+           GROUP BY sensor_id, unit, data_origin
+           ORDER BY sensor_id, unit, data_origin""",
+        (origin,)
+    )
+
+    statistics = [
+        {
+            "sensor_id": row[0],
+            "unit": row[1],
+            "data_origin": row[2],
+            "count": row[3],
+            "minimum": row[4],
+            "maximum": row[5],
+            "average": row[6]
+        }
+        for row in cursor.fetchall()
+    ]
+
+    # Mesures par unité
+    cursor.execute(
+        "SELECT unit, COUNT(*) FROM sensor_readings "
+        "WHERE data_origin = ? GROUP BY unit",
+        (origin,)
+    )
+    measurements_by_unit = {
+        row[0]: row[1] for row in cursor.fetchall()
+    }
+
+    # Dernière mise à jour
+    cursor.execute(
+        "SELECT MAX(timestamp) FROM sensor_readings "
+        "WHERE data_origin = ?", (origin,)
+    )
+    last_update = cursor.fetchone()[0]
+
+    return {
+        "total_measurements": total_measurements,
+        "average_value": None,
+        "statistics": statistics,
+        "measurements_by_unit": measurements_by_unit,
+        "last_update": last_update,
+    }
+
+
+@router.get(
     "/{sensor_id}",
     response_model=dict,
     summary="Détails d'un capteur",
@@ -100,8 +236,8 @@ async def list_sensors(
 )
 async def get_sensor(
     sensor_id: str = Path(..., description="Identifiant unique du capteur"),
-    db: Database = ...,
-    provider: BaseProvider = ...,
+    db: Database = Depends(get_database),
+    provider: BaseProvider = Depends(get_provider),
 ) -> dict:
     """Retourne les détails d'un capteur spécifique."""
     service = _get_service(provider, db)
@@ -128,10 +264,10 @@ async def get_sensor(
             "last_reading_at": (
                 state.last_reading_at.isoformat() if state.last_reading_at else None
             ),
-            "unit": state.unit,
+            "unit": last_measure["unit"] if last_measure else None,
             "location": state.location,
-            "online": state.online,
-            "data_origin": state.data_origin.value,
+            "online": state.is_online(),
+            "data_origin": (state.last_reading_origin or DataOrigin.UNKNOWN).value,
             "consecutive_failures": state.consecutive_failures,
             "schema_version": state.schema_version,
             "last_seen": state.last_seen.isoformat() if state.last_seen else None,
@@ -165,10 +301,11 @@ async def get_sensor(
 )
 async def get_last_measurement(
     sensor_id: str = Path(..., description="Identifiant unique du capteur"),
-    db: Database = ...,
+    db: Database = Depends(get_database),
+    provider: BaseProvider = Depends(get_provider),
 ) -> dict:
     """Retourne la dernière mesure d'un capteur."""
-    service = _get_service(None, db)
+    service = _get_service(provider, db)
     last = service.get_last_measurement(sensor_id)
 
     if last is None:
@@ -200,29 +337,30 @@ async def get_measurement_history(
     end: Optional[datetime] = Query(
         None, description="Date de fin (format ISO 8601)"
     ),
-    limit: int = Query(50, description="Nombre maximum de mesures"),
-    offset: int = Query(0, description="Décalage pour pagination"),
-    db: Database = ...,
+    limit: int = Query(50, ge=1, le=1000, description="Nombre maximum de mesures"),
+    offset: int = Query(0, ge=0, description="Décalage pour pagination"),
+    db: Database = Depends(get_database),
+    provider: BaseProvider = Depends(get_provider),
 ) -> dict:
     """Retourne l'historique des mesures avec pagination."""
-    service = _get_service(None, db)
-    history = service.get_measurements_history(
-        sensor_id=sensor_id,
-        start_time=start,
-        end_time=end,
-        limit=limit,
-        offset=offset,
-    )
-
-    count_service = _get_service(None, db)
-    total = len(
-        service.get_measurements_history(
+    service = _get_service(provider, db)
+    try:
+        history = service.get_measurements_history(
             sensor_id=sensor_id,
             start_time=start,
             end_time=end,
-            limit=100000,
-            offset=0,
+            limit=limit,
+            offset=offset,
         )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422, detail=str(exc)
+        ) from exc
+
+    total = service.count_measurements(
+        sensor_id=sensor_id,
+        start_time=start,
+        end_time=end
     )
 
     return {
@@ -232,81 +370,4 @@ async def get_measurement_history(
         "limit": limit,
         "offset": offset,
         "has_more": offset + len(history) < total,
-    }
-
-
-@router.get(
-    "/availability",
-    response_model=dict,
-    summary="Disponibilité générale",
-    description="Retourne le statut de disponibilité de tous les capteurs.",
-)
-async def get_availability(db: Database = ..., provider: BaseProvider = ...) -> dict:
-    """Retourne la disponibilité générale de tous les capteurs."""
-    service = _get_service(provider, db)
-    states = service.get_all_sensor_states()
-
-    online_count = sum(1 for s in states.values() if s.is_online())
-    unavailable_count = sum(
-        1 for s in states.values() if not s.is_online() and s.consecutive_failures > 0
-    )
-    stale_count = sum(1 for s in states.values() if service.is_stale_by_sensor(s))
-
-    return {
-        "total_sensors": len(states),
-        "online_sensors": online_count,
-        "unavailable_sensors": unavailable_count,
-        "stale_sensors": stale_count,
-        "detailed": {
-            sid: {
-                "online": s.is_online(),
-                "last_seen": s.last_seen.isoformat() if s.last_seen else None,
-                "consecutive_failures": s.consecutive_failures,
-                "data_origin": s.data_origin.value,
-            }
-            for sid, s in states.items()
-        },
-    }
-
-
-@router.get(
-    "/telemetry",
-    response_model=dict,
-    summary="Télémétrie agrégée",
-    description="Retourne des statistiques agrégées sur toutes les mesures.",
-)
-async def get_telemetry(db: Database = ...) -> dict:
-    """Retourne la télémétrie agrégée."""
-    conn = db._get_connection()
-    cursor = conn.cursor()
-
-    # Compter le total des mesures
-    cursor.execute("SELECT COUNT(*) FROM sensor_readings")
-    total_measurements = cursor.fetchone()[0]
-
-    # Moyille des valeurs (uniquement les mesures valides)
-    cursor.execute(
-        "SELECT AVG(value) FROM sensor_readings WHERE data_validity = 'valid'"
-    )
-    avg_value = cursor.fetchone()[0]
-
-    # Mesures par unité
-    cursor.execute(
-        "SELECT unit, COUNT(*) FROM sensor_readings GROUP BY unit"
-    )
-    measurements_by_unit = {
-        row[0]: row[1] for row in cursor.fetchall()
-    }
-
-    # Dernière mise à jour
-    cursor.execute(
-        "SELECT MAX(timestamp) FROM sensor_readings"
-    )
-    last_update = cursor.fetchone()[0]
-
-    return {
-        "total_measurements": total_measurements,
-        "average_value": avg_value,
-        "measurements_by_unit": measurements_by_unit,
-        "last_update": last_update,
     }

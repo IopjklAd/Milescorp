@@ -84,6 +84,9 @@ class ESP32Client:
                 data = resp.json()
                 if asyncio.iscoroutine(data):
                     data = await data
+
+                if not isinstance(data, dict):
+                    data = None
             except (json.JSONDecodeError, ValueError):
                 data = None
 

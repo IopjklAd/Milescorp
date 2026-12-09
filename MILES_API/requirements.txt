@@ -1,0 +1,9 @@
+# MILES_API runtime dependencies
+# Versions qualified on Windows / Python 3.14.7
+# Debian 13 qualification pending
+
+fastapi==0.149.0
+uvicorn==0.34.3
+httpx==0.28.1
+pydantic==2.14.4
+pydantic-settings==2.15.0

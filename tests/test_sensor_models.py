@@ -1,7 +1,7 @@
 """Tests unitaires pour les modèles de capteurs v0.2.0."""
 import pytest
-from datetime import datetime, timezone
-from Models.sensor import (
+from datetime import datetime, timezone, timedelta
+from app.models.sensor import (
     Sensor, SensorRegistration, SensorResponse, SensorStatus,
     SensorType, DataOrigin, DataValidity
 )
@@ -34,7 +34,7 @@ class TestSensorInitialization:
 
     def test_sensor_creation_complete(self):
         """Crée un capteur avec tous les champs."""
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         sensor = Sensor(
             id="sensor_002",
             type="humidity",
@@ -57,23 +57,32 @@ class TestSensorOnlineStatus:
     """Tests pour le statut en ligne."""
 
     def test_sensor_online_fresh(self):
-        """Capteur en ligne avec données récentes."""
+        now = datetime.now(timezone.utc)
+
         sensor = Sensor(
             id="sensor_003",
             type="temperature",
-            last_reading_at=datetime.utcnow(),
+            online=True,
+            last_seen=now,
+            last_reading_at=now
         )
+
         assert sensor.is_online() is True
+        assert sensor.is_data_fresh() is True
 
     def test_sensor_online_stale(self):
-        """Capteur en ligne mais données anciennes."""
+        now = datetime.now(timezone.utc)
+
         sensor = Sensor(
             id="sensor_003",
             type="temperature",
-            last_reading_at=datetime.utcnow().replace(second=-100),  # ~1 min 50 s ago
+            online=True,
+            last_seen=now,
+            last_reading_at=now-timedelta(seconds=360)
         )
-        assert sensor.is_online() is True  # Toujours en ligne (moins de 5 min)
-        assert sensor.is_data_fresh() is False  # Données pas fraîches
+
+        assert sensor.is_online() is True
+        assert sensor.is_data_fresh() is False
 
     def test_sensor_offline(self):
         """Capteur hors ligne."""
@@ -81,7 +90,7 @@ class TestSensorOnlineStatus:
             id="sensor_004",
             type="temperature",
             online=False,
-            last_seen=datetime.utcnow().replace(hour=23, minute=59),  # Hier
+            last_seen=(datetime.now(timezone.utc) - timedelta(days=1)),  # Hier
         )
         assert sensor.is_online() is False
 
@@ -121,7 +130,7 @@ class TestSensorResponse:
 
     def test_response_creation(self):
         """Création d'une réponse d'enregistrement."""
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         response = SensorResponse(
             success=True,
             message="Test",
@@ -162,24 +171,94 @@ class TestSensorValidity:
     """Tests pour la validité des données."""
 
     def test_validity_fresh_data(self):
-        """Données fraîches = validité VALID."""
-        from datetime import timedelta
+        now = datetime.now(timezone.utc)
+
         sensor = Sensor(
             id="sensor_fresh",
             type="temperature",
-            last_reading_at=datetime.utcnow(),
+            last_reading=23.5,
+            last_reading_at=now,
+            last_reading_origin=DataOrigin.SIMULATED,
+            last_reading_validity=DataValidity.VALID
         )
-        assert sensor.data_validity.name == "VALID" or sensor.data_validity == DataValidity.VALID
+
+        assert sensor.is_data_fresh() is True
+        assert sensor.last_reading_validity == DataValidity.VALID
 
     def test_validity_stale_data(self):
-        """Données anciennes = validité STALE."""
         sensor = Sensor(
             id="sensor_stale",
             type="temperature",
-            last_reading_at=datetime.utcnow().replace(minute=-5),  # 5 minutes ago
+            last_reading=23.5,
+            last_reading_at=(
+                datetime.now(timezone.utc)
+                - timedelta(seconds=360)
+            ),
+            last_reading_origin=DataOrigin.SIMULATED,
+            last_reading_validity=DataValidity.VALID
         )
-        # La validité dépend du temps écoulé
-        # Si plus de 300 secondes, ce n'est plus VALID
-        elapsed = (datetime.utcnow() - sensor.last_reading_at).total_seconds()
-        if elapsed > 300:
-            assert sensor.data_validity.name == "STALE" or sensor.data_validity == DataValidity.STALE
+
+        assert sensor.is_data_fresh() is False
+        assert sensor.last_reading_validity == DataValidity.VALID
+
+
+class TestSensorConsistency:
+
+    def test_missing_last_seen(self):
+        sensor = Sensor(
+            id="missing_seen",
+            type="temperature",
+            online=True
+        )
+
+        assert sensor.is_online() is False
+
+    def test_expired_last_seen(self):
+        sensor = Sensor(
+            id="expired_seen",
+            type="temperature",
+            online=True,
+            last_seen=datetime.now(timezone.utc)
+                - timedelta(seconds=360)
+        )
+
+        assert sensor.is_online() is False
+
+    def test_missing_measurement(self):
+        sensor = Sensor(
+            id="missing_measurement",
+            type="temperature"
+        )
+
+        assert sensor.is_data_fresh() is False
+        assert sensor.last_reading is None
+
+    def test_default_validity(self):
+        sensor = Sensor(
+            id="default_validity",
+            type="temperature"
+        )
+
+        assert sensor.last_reading_validity == DataValidity.UNAVAILABLE
+
+    def test_fresh_invalid_measurement(self):
+        sensor = Sensor(
+            id="invalid_measurement",
+            type="temperature",
+            last_reading=25.0,
+            last_reading_at=datetime.now(timezone.utc),
+            last_reading_validity=DataValidity.INVALID
+        )
+
+        assert sensor.is_data_fresh() is True
+        assert sensor.last_reading_validity == DataValidity.INVALID
+
+    def test_offline_with_recent_contact(self):
+        sensor = Sensor(
+            id="offline_recent",
+            type="temperature",
+            online=False,
+            last_seen=datetime.now(timezone.utc)
+        )
+
+        assert sensor.is_online() is False

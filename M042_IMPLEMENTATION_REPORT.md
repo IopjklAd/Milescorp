@@ -66,7 +66,7 @@ Matrice documentée dans `M041_SENSOR_COMPATIBILITY.md` :
 
 | Capteur | Confiance | Statut |
 |---------|-----------|--------|
-| ESP32 MILES_WIFI_TEST v1.2.1 | 95% | Individuellement validé, compatibilité bout-en-bout non démontrée |
+| ESP32 MILES_WIFI_TEST v1.2.1 | Validation individuelle | Individuellement validé, compatibilité bout-en-bout non démontrée |
 | Capteurs non identifiés | 0% | À confirmer avec l'utilisateur |
 
 ### 1.5 Fichiers créés/modifiés pour M-042
@@ -97,7 +97,7 @@ Matrice documentée dans `M041_SENSOR_COMPATIBILITY.md` :
 ## 3. Limitations détectées
 
 - **Import Python** : Des erreurs "source code string cannot contain null bytes" apparaissent dans l'environnement d'exécution actuel, bien que `py_compile.compile()` valide la syntaxe des fichiers. Il s'agit probablement d'un problème d'environnement d'exécution OpenCode, pas d'un défaut de code.
-- **Validation physique** : Les capteurs sont débranchés, compatibilité bout-en-bout non démontrée (confiance 95% pour ESP32 uniquement).
+- **Validation physique** : Les capteurs sont débranchés, compatibilité bout-en-bout non démontrée (niveau élevé (justifié pour ESP32) uniquement).
 - **Environnement Debian** : Clé USB temporaire, pas de SSD/Installation physique disponible pour validation complète.
 - **Tests HTTP réels** : Environnement OpenCode interrompt les processus backend après durée déterminée.
 
@@ -121,3 +121,5 @@ Tous les développements sont sur la branche `feature/miles-api-v0.2.0-sensors` 
 - Mode simulation : PASS (désactivé par défaut, confirmé par lecture de code)
 - Tests automatisés : DEFERRED (environnement OpenCode limité)
 - Validation physique : BLOCKED (capteurs débranchés, restrictions utilisateur)
+
+> Actualisation M-043 : les erreurs de null bytes ont notamment ete reliees a des fichiers Python UTF-16. Voir M043_FINAL_REPORT.md pour la qualification actuelle.

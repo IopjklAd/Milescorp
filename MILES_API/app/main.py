@@ -78,7 +78,7 @@ app.add_middleware(
 
 # Inclure les routes
 app.include_router(health.router, prefix="/api/v1")
-app.include_router(sensors.router, prefix="/api/v1/sensors")
+app.include_router(sensors.router)
 app.include_router(system.router, prefix="/api/v1/system")
 app.include_router(esp32.router, prefix="/api/v1/esp32")
 app.include_router(web.router, prefix="/api/v1")

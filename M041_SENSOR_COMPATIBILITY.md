@@ -19,7 +19,7 @@ Documenter la compatibilité de chaque capteur identifié avec l'infrastructure 
 | **Compatibilité Pydantic** | ✅ Modèles complets | `app/models/sensor.py` inclut DataOrigin, DataValidity, SensorType |
 | **Compatibilité SQLite** | ✅ 3 tables existantes | `system_events`, `esp32_state_changes`, `communication_errors` |
 | **Adaptations nécessaires** | Aucune (pour les données système existantes) | Les nouvelles mesures capteurs nécessitent la table `sensor_readings` |
-| **Niveau de confiance** | 95% | Fonctionnement individuel confirmé par utilisateur, compatibilité bout-en-bout non démontrée |
+| **Niveau de confiance** | Élevée (individuelle) | Fonctionnement individuel confirmé par utilisateur, compatibilité bout-en-bout non démontrée |
 
 ## 2. Capteurs non identifiés
 

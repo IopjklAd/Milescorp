@@ -56,3 +56,28 @@ platformio.local.ini
 # QR d'appairage imprimé : contient le jeton de la box, jamais commité
 data/box-*.png
 data/box-*.svg
+
+# MILES_API generated local data
+/MILES_API/data/*.db
+/MILES_API/data/*.db-*
+/MILES_API/logs/
+/MILES_API/reports/campaigns/
+/MILES_API/reports/endurance_physical.csv
+/MILES_API/reports/endurance_prelim.csv
+/MILES_API/reports/endurance_results.csv
+/MILES_API/reports/validation_*.csv
+/MILES_API/reports/validation_*.md
+/MILES_API/load_test_*.csv
+
+# MILES_API temporary endurance outputs
+/MILES_API/endurance_24h_output.txt
+/MILES_API/endurance_run.txt
+/MILES_API/prelim_results.txt
+/MILES_API/test_results.txt
+/MILES_API/test_run.txt
+
+# MILES_API coverage and test caches
+/MILES_API/.coverage
+/MILES_API/.coverage.*
+/MILES_API/htmlcov/
+/MILES_API/.pytest_cache/

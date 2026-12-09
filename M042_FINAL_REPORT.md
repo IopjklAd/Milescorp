@@ -12,7 +12,7 @@
 | Résultats Pytest | DEFERRED | Environnement OpenCode interrompt les processus ; tests unitaires créés mais non exécutables dans ce contexte |
 | Résultats HTTP | PARTIEL | Routes définies et syntaxiquement validées ; validation locale impossible (interruption OpenCode) |
 | Résultats performances | PARTIEL | Opérations de base testées (insert/lire ~100 mesures) ; scénarios plus larges non testés sur OpenCode |
-| Matrice compatibilité capteurs | PASS | Documentée dans `M041_SENSOR_COMPATIBILITY.md`, confiance 95% pour ESP32 |
+| Matrice compatibilité capteurs | PASS | Documentée dans `M041_SENSOR_COMPATIBILITY.md`, niveau élevé (justifié pour ESP32) |
 | Anomalies rencontrées | DOCUMENTÉE | Voir section 3 |
 | Corrections réalisées | VOYE | Voir section 4 |
 | Limites | DOCUMENTÉE | Voir section 5 |
@@ -137,7 +137,7 @@ Migration : `PRAGMA user_version = 2`, idempotente, conserve données existantes
 
 ### 5.2 Matériel
 
-- **Capteurs débranchés** : Compatibilité bout-en-bon non démontrée (confiance 95% pour ESP32 uniquement, individuellement validé par l'utilisateur)
+- **Capteurs débranchés** : Compatibilité bout-en-bout non démontrée (niveau élevé (justifié pour ESP32) uniquement, individuellement validé par l'utilisateur)
 - **ESP32 non modifié** : Fermeté de l'engagement à ne pas modifier le firmware
 
 ### 5.3 Fonctionnel
@@ -224,3 +224,5 @@ La mission M-042 a permis de finaliser les fondations fonctionnelles de MILES_AP
 - Exécution des tests Pytest sur base temporaire
 - Campagnes de fiabilité avec données simulées
 - Décision sur le déploiement production de v0.2.0
+
+> Actualisation M-043 : rapport historique. Les resultats actuels de qualification sont documentes dans M043_FINAL_REPORT.md.

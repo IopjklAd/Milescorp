@@ -1,199 +1,359 @@
 #!/usr/bin/env python
-"""Endurance test physique MILES_API v0.1.1 - Horloge monotone et échéances absolues.
-Effectue des mesures toutes les 60 secondes pendant 24 heures en utilisant
-de véritables requêtes HTTP vers le serveur uvicorn et l'ESP32 physique.
-"""
+"""MILES_API endurance qualification - monotonic scheduling."""
 
-import sys
-import time
+import argparse
 import csv
 import json
-import os
+import math
+import sys
+import time
 import urllib.request
 import urllib.error
+
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
-CSV_PATH = Path(r'C:\Users\iopjk\Documents\GitHub\Milescorp\MILES_API\reports\endurance_physical.csv')
-DURATION = 86400  # 24 hours
-INTERVAL = 60  # seconds between measurements
-SERVER_URL = 'http://127.0.0.1:8000'
-ESP32_URL = 'http://192.168.1.90'
+ROOT = Path(__file__).resolve().parent.parent
+
+DURATION = 86400
+INTERVAL = 60
+
+SERVER_URL = "http://127.0.0.1:8000"
+ESP32_URL = "http://192.168.1.90"
+
+HEADER = [
+    "timestamp_utc",
+    "elapsed_s",
+    "measurement_n",
+    "api_health_status",
+    "api_health_latency",
+    "esp32_status_code",
+    "esp32_rssi",
+    "esp32_uptime",
+    "esp32_free_heap",
+    "esp32_wifi_channel",
+    "api_latency_ms",
+    "reconnections",
+    "missed_deadlines",
+    "processing_time_ms",
+]
 
 
-def get_api_health():
-    """Retourne (status_code, latency_ms) ou (0, None) en cas d'erreur.
-    Limite la durée de la requête à 5 secondes."""
+def get_api_health(base_url=SERVER_URL):
+
+    start = time.monotonic()
+
     try:
-        start = time.monotonic()
-        with urllib.request.urlopen(SERVER_URL + '/api/v1/health', timeout=5) as resp:
-            latency = (time.monotonic() - start) * 1000
-            return resp.status, latency
-    except Exception:
+        with urllib.request.urlopen(
+            base_url.rstrip("/") + "/api/v1/health",
+            timeout=5
+        ) as response:
+
+            return (
+                response.status,
+                (time.monotonic() - start) * 1000
+            )
+
+    except urllib.error.HTTPError as exc:
+
+        exc.close()
+
+        return (
+            exc.code,
+            (time.monotonic() - start) * 1000
+        )
+
+    except (OSError, ValueError):
         return 0, None
 
 
-def get_esp32_status():
-    """Retourne (status_code, rssi, uptime, free_heap, wifi_channel) ou zéros en cas d'erreur."""
+def get_esp32_status(base_url=ESP32_URL):
+
     try:
-        with urllib.request.urlopen(ESP32_URL + '/api/status', timeout=5) as resp:
-            data = json.loads(resp.read().decode())
-            return resp.status, data.get('rssi'), data.get('uptime'), data.get('free_heap'), data.get('wifi_channel')
-    except Exception:
-        return 0, 0, 0, 0, 0
+        with urllib.request.urlopen(
+            base_url.rstrip("/") + "/api/status",
+            timeout=5
+        ) as response:
+
+            data = json.loads(response.read())
+
+            if not isinstance(data, dict):
+                return 0, None, None, None, None
+
+            return (
+                response.status,
+                data.get("rssi"),
+                data.get("uptime"),
+                data.get("free_heap"),
+                data.get("wifi_channel"),
+            )
+
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        return exc.code, None, None, None, None
+
+    except (OSError, ValueError):
+        return 0, None, None, None, None
 
 
-def setup_csv():
-    with open(CSV_PATH, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(['timestamp_utc', 'elapsed_s', 'measurement_n',
-                         'api_health_status', 'api_health_latency',
-                         'esp32_status_code', 'esp32_rssi', 'esp32_uptime',
-                         'esp32_free_heap', 'esp32_wifi_channel',
-                         'api_latency_ms', 'reconnections',
-                         'missed_deadlines', 'processing_time_ms'])
+def run_campaign(
+    duration,
+    interval,
+    csv_path,
+    api_health,
+    esp32_status,
+    clock=time.monotonic,
+    sleep=time.sleep,
+    deadline_tolerance=0.1,
+):
+
+    if (
+        not math.isfinite(duration)
+        or not math.isfinite(interval)
+        or duration < 0
+        or interval <= 0
+    ):
+        raise ValueError("Invalid duration or interval")
+
+    if (
+        not math.isfinite(deadline_tolerance)
+        or deadline_tolerance < 0
+    ):
+        raise ValueError("Invalid deadline tolerance")
+
+    csv_path = Path(csv_path)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+
+    planned = math.floor(duration / interval) + 1
+
+    completed = 0
+    missed_deadlines = 0
+    reconnections = 0
+    api_failures = 0
+    esp32_failures = 0
+
+    previous_online = None
+    interrupted = False
+
+    with csv_path.open(
+        "x",
+        newline="",
+        encoding="utf-8"
+    ) as file:
+
+        writer = csv.writer(file)
+        writer.writerow(HEADER)
+        file.flush()
+
+        start = clock()
+
+        try:
+
+            for index in range(planned):
+
+                target = start + index * interval
+
+                while clock() < target:
+
+                    remaining = target - clock()
+
+                    if remaining > 0:
+                        sleep(min(remaining, 1.0))
+
+                process_start = clock()
+
+                delay = max(
+                    0.0, process_start - target
+                )
+
+                if delay > deadline_tolerance:
+                    missed_deadlines += 1
+
+                timestamp = datetime.now(
+                    timezone.utc
+                ).isoformat()
+
+                api_status, api_latency = api_health()
+
+                (
+                    esp_status,
+                    esp_rssi,
+                    esp_uptime,
+                    esp_heap,
+                    esp_channel
+                ) = esp32_status()
+
+                api_online = (
+                    200 <= api_status < 300
+                )
+
+                esp_online = (
+                    200 <= esp_status < 300
+                )
+
+                if not api_online:
+                    api_failures += 1
+
+                if not esp_online:
+                    esp32_failures += 1
+
+                if (
+                    previous_online is False
+                    and esp_online
+                ):
+                    reconnections += 1
+
+                previous_online = esp_online
+
+                processing_ms = (
+                    clock() - process_start
+                ) * 1000
+
+                elapsed = process_start - start
+
+                row = [
+                    timestamp,
+                    round(elapsed, 6),
+                    index,
+                    api_status,
+                    api_latency,
+                    esp_status,
+                    esp_rssi,
+                    esp_uptime,
+                    esp_heap,
+                    esp_channel,
+                    api_latency,
+                    reconnections,
+                    missed_deadlines,
+                    round(processing_ms, 3),
+                ]
+
+                assert len(row) == len(HEADER)
+
+                writer.writerow(row)
+                file.flush()
+
+                completed += 1
+
+                print(
+                    f"Measurement {index} "
+                    f"| elapsed={elapsed:.3f}s "
+                    f"| delay={delay:.3f}s "
+                    f"| API={api_status} "
+                    f"| ESP32={esp_status}",
+                    flush=True
+                )
+
+        except KeyboardInterrupt:
+            interrupted = True
+
+    return {
+        "planned": planned,
+        "completed": completed,
+        "missed_deadlines": missed_deadlines,
+        "reconnections": reconnections,
+        "api_failures": api_failures,
+        "esp32_failures": esp32_failures,
+        "interrupted": interrupted,
+        "csv_path": str(csv_path),
+    }
 
 
 def main():
-    print('ENDURANCE M-035: 24h - Version avec horloge monotone')
-    print('Duree:', DURATION // 3600, 'h, intervalle:', INTERVAL, 's')
-    print('Principe: horloge monotone + échéances absolues (time.monotonic)')
-    print()
-    
-    # Verify server
-    try:
-        with urllib.request.urlopen(SERVER_URL + '/api/v1/health', timeout=5) as resp:
-            print('Serveur uvicorn OK -', resp.status)
-    except Exception as e:
-        print('Serveur inaccessible:', e)
-        return
-    
-    setup_csv()
-    print('Debut test endurance. CSV:', CSV_PATH)
-    print('Appuyez sur Ctrl+C pour arreter')
-    print()
-    
-    start_time = time.monotonic()  # T0 = horloge monotone
-    deadline = start_time  # prochaine échéance
-    measurement_n = 0
-    missed_deadlines = 0
-    reconnections = 0
-    
-    # First measurement at 0s (T0)
-    api_status, api_latency = get_api_health()
-    esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel = get_esp32_status()
-    
-    elapsed_0 = 0.0
-    with open(CSV_PATH, 'a', newline='') as f:
-        writer = csv.writer(f)
-        # Vider le tampon immédiatement
-        f.flush()
-        writer.writerow([
-            datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            round(elapsed_0, 3),
-            measurement_n,
-            api_status, api_latency,
-            esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel,
-            api_latency, reconnections, 0,  # missed_deadlines, processing_time_ms
-        ])
-    # Force flush du fichier
-    f.flush()
-    print('Mesure 0 en 0.0s enregistree (T0 = horloge monotone)')
-    measurement_n = 1
-    
-    # Main loop with absolute deadline scheduling
-    try:
-        while time.monotonic() - start_time < DURATION:
-            # Calculate next deadline: T0 + measurement_n * INTERVAL
-            # Actually, we want measurements at 0, INTERVAL, 2*INTERVAL, ...
-            # So measurement_n should be at time = measurement_n * INTERVAL after start
-            target_time = start_time + measurement_n * INTERVAL
-            current_time = time.monotonic()
-            
-            # If we're past the deadline, wait only the remaining time
-            if current_time < target_time:
-                time_to_sleep = target_time - current_time
-                # Sleep the full remaining time without arbitrary cap.
-                # Use short sleeps to avoid blocking indefinitely if something goes wrong.
-                elapsed_since_start = time.monotonic() - start_time
-                # If significantly behind schedule, yield control and try to catch up
-                if time_to_sleep > 100:  # > 100ms delay
-                    # Sleep in chunks of max 1s to allow interrupt/checks
-                    chunks = int(time_to_sleep / 1) + 1
-                    for _ in range(chunks):
-                        if time.monotonic() - start_time > DURATION:
-                            break
-                        time.sleep(min(1.0, time_to_sleep))
-                        time_to_sleep = target_time - time.monotonic()
-                        if time_to_sleep <= 0:
-                            break
-                else:
-                    time.sleep(time_to_sleep)
-            else:
-                # We're exactly at or past the deadline
-                # Brief pause before processing - no long sleep
-                time.sleep(0.05)
-            
-            # Measure duration of processing
-            process_start = time.monotonic()
-            
-            # Collect measurements
-            api_status, api_latency = get_api_health()
-            esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel = get_esp32_status()
-            
-            process_end = time.monotonic()
-            processing_time_ms = (process_end - process_start) * 1000
-            
-            elapsed = time.monotonic() - start_time
-            
-            # Detect missed deadlines
-            if elapsed > target_time:
-                missed_deadlines += 1
-            
-            measurement_n += 1
-            
-            with open(CSV_PATH, 'a', newline='') as f:
-                writer = csv.writer(f)
-                writer.writerow([
-                    datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                    round(elapsed, 3),
-                    measurement_n,
-                    api_status, api_latency,
-                    esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel,
-                    api_latency, reconnections,
-                    missed_deadlines,
-                    processing_time_ms
-                ])
-            # Flush after each line
-            f.flush()
-            
-            print('Mesure %d en %.1fs (delai: %.1fs): API=%d RSSI=%d' % (
-                measurement_n, elapsed, 
-                (time.monotonic() - target_time) if elapsed > target_time else 0,
-                api_status, esp_rssi))
-    
-    except KeyboardInterrupt:
-        print()
-        print('Interrompu par l utilisateur')
-    
-    # Final measurement
-    final_elapsed = round(time.monotonic() - start_time, 3)
-    api_status, api_latency = get_api_health()
-    esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel = get_esp32_status()
-    with open(CSV_PATH, 'a', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow([
-            datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-            final_elapsed, measurement_n + 1, api_status, api_latency,
-            esp_status, esp_rssi, esp_uptime, esp_free_heap, esp_channel,
-            api_latency, reconnections, missed_deadlines, 0
-        ])
-    print()
-    print('Endurance terminee: %d mesures' % measurement_n)
-    print('Fichier:', CSV_PATH)
-    print('Retards d\'échéance:', missed_deadlines)
-    print('Intervalles: toutes les', INTERVAL, 's (horloge monotone)')
+
+    parser = argparse.ArgumentParser(
+        description="MILES_API physical endurance"
+    )
+
+    parser.add_argument(
+        "--duration",
+        type=int,
+        default=DURATION
+    )
+
+    parser.add_argument(
+        "--interval",
+        type=int,
+        default=INTERVAL
+    )
+
+    parser.add_argument(
+        "--server-url",
+        default=SERVER_URL
+    )
+
+    parser.add_argument(
+        "--esp32-url",
+        default=ESP32_URL
+    )
+
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=ROOT / "reports" / "campaigns"
+    )
+
+    parser.add_argument(
+        "--deadline-tolerance",
+        type=float,
+        default=0.1
+    )
+
+    args = parser.parse_args()
+
+    if args.duration < 0 or args.interval <= 0:
+        parser.error("Invalid duration or interval")
+
+    if (
+        not math.isfinite(args.deadline_tolerance)
+        or args.deadline_tolerance < 0
+    ):
+        parser.error("Invalid deadline tolerance")
+
+    stamp = datetime.now(
+        timezone.utc
+    ).strftime("%Y%m%d_%H%M%S")
+
+    campaign_dir = args.output_dir / (
+        stamp + "_" + uuid4().hex[:8]
+    )
+
+    csv_path = campaign_dir / "endurance_physical.csv"
+
+    result = run_campaign(
+        duration=args.duration,
+        interval=args.interval,
+        csv_path=csv_path,
+        api_health=lambda: get_api_health(
+            args.server_url
+        ),
+        esp32_status=lambda: get_esp32_status(
+            args.esp32_url
+        ),
+        deadline_tolerance=args.deadline_tolerance
+    )
+
+    print("\n=== ENDURANCE REPORT ===")
+
+    for key, value in result.items():
+        print(f"{key}: {value}")
+
+    if result["interrupted"]:
+        return 130
+
+    if result["completed"] != result["planned"]:
+        return 1
+
+    if (
+        result["api_failures"]
+        or result["esp32_failures"]
+        or result["missed_deadlines"]
+    ):
+        return 2
+
+    return 0
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    sys.exit(main())

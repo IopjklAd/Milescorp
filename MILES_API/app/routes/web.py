@@ -5,6 +5,8 @@ Fournit la page d'accueil HTML et les redirections utiles.
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
+from app.config import settings
+from html import escape
 
 router = APIRouter()
 
@@ -17,7 +19,7 @@ router = APIRouter()
 )
 async def root_web() -> HTMLResponse:
     """Page d'accueil simple."""
-    html = """
+    html = f"""
     <!DOCTYPE html>
     <html lang="fr">
     <head>
@@ -25,7 +27,7 @@ async def root_web() -> HTMLResponse:
         <title>MILES_API</title>
     </head>
     <body>
-        <h1>MILES_API v0.1.1</h1>
+        <h1>MILES_API v{escape(settings.MILES_API_VERSION)}</h1>
         <p>API centrale du projet MILES.</p>
         <ul>
             <li><a href="/docs">Documentation Swagger</a></li>

@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     # --- Configuration API MILES ---
     MILES_API_HOST: str = "127.0.0.1"
     MILES_API_PORT: int = 8000
-    MILES_API_VERSION: str = "0.1.1"
+    MILES_API_VERSION: str = "0.2.0"
     MILES_ENV: str = "development"
 
     # --- Configuration ESP32 (firmware MILES_WIFI_TEST) ---

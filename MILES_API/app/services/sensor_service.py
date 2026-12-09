@@ -10,10 +10,12 @@ Ce service fait le lien entre :
 from __future__ import annotations
 
 import logging
+import json
+import math
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
 
-from MILES_API.app.models.sensor import (
+from app.models.sensor import (
     Sensor,
     SensorRegistration,
     SensorResponse,
@@ -23,8 +25,8 @@ from MILES_API.app.models.sensor import (
     DataValidity,
     SensorType,
 )
-from MILES_API.app.providers.base import BaseProvider, SimulatedProvider
-from MILES_API.app.services.database import Database
+from app.providers.base import BaseProvider, SimulatedProvider
+from app.services.database import Database
 
 logger = logging.getLogger("miles.services.sensor")
 
@@ -57,29 +59,76 @@ class SensorService:
 
     # --- Recuperation des donnees ---
 
-    def get_sensor_state(self, sensor_id: str) -> Optional[Sensor]:
-        """Recupere l'etat actuel d'un capteur.
 
-        Args:
-            sensor_id: Identifiant unique du capteur.
+    def get_sensor_state(
+        self, sensor_id: str
+    ) -> Optional[Sensor]:
 
-        Returns:
-            Etat du capteur ou None si inconnu.
-        """
-        sensor = self.provider.get_sensor(sensor_id)
-        if sensor is None:
-            return None
-        return sensor
+        return self.get_all_sensor_states().get(sensor_id)
+
+
 
     def get_all_sensor_states(self) -> Dict[str, Sensor]:
-        """Recupere l'etat de tous les capteurs connus.
 
-        Returns:
-            Dictionnaire des etats capteurs par ID.
-        """
-        return self.provider.get_all_sensors()
+        states = self.provider.get_all_sensors()
 
-    # --- Enregistrement des mesures ---
+        if not self.provider.is_simulated:
+            return states
+
+        conn = self.database._get_connection()
+
+        rows = conn.execute(
+            """SELECT c.sensor_id, c.location, c.unit,
+                      h.online, h.last_seen,
+                      h.consecutive_failures
+               FROM sensor_config c
+               JOIN sensor_health h
+                 ON h.sensor_id = c.sensor_id
+               WHERE h.data_origin = 'simulated'
+                 AND c.is_active = 1"""
+        ).fetchall()
+
+        for row in rows:
+            sid = row["sensor_id"]
+            latest = self.get_last_measurement(sid)
+
+            if latest is None:
+                continue
+
+            if latest["data_origin"] != "simulated":
+                continue
+
+            current = states.get(sid)
+
+            values = (
+                current.model_dump()
+                if current is not None else {
+                    "id": sid,
+                    "type": self._detect_sensor_type(row["unit"])
+                }
+            )
+
+            values.update({
+                "location": row["location"],
+                "online": bool(row["online"]),
+                "last_seen": datetime.fromisoformat(
+                    row["last_seen"]
+                ),
+                "consecutive_failures": row["consecutive_failures"],
+                "last_reading": latest["value"],
+                "last_reading_at": datetime.fromisoformat(
+                    latest["timestamp_utc"]
+                ),
+                "last_reading_origin": DataOrigin.SIMULATED,
+                "last_reading_validity": DataValidity(
+                    latest["data_validity"]
+                )
+            })
+
+            states[sid] = Sensor.model_validate(values)
+
+        return states
+
 
     def record_measurement(
         self,
@@ -88,70 +137,133 @@ class SensorService:
         unit: str,
         location: Optional[str] = None,
         metadata: Optional[Dict] = None,
-        data_origin: DataOrigin = DataOrigin.REAL,
+        data_origin: DataOrigin = DataOrigin.UNKNOWN,
     ) -> Optional[SensorRegistration]:
-        """Enregistre une mesure de capteur apres validation.
 
-        Cette methode :
-        1. Valide les entrees via le modele SensorRegistration
-        2. Determine la validite des donnees
-        3. Crée un modèle SensorRegistration
-        4. Enregistre en SQLite
-        5. Met à jour l'état du capteur
-
-        Args:
-            sensor_id: Identifiant du capteur.
-            reading: Valeur mesurée.
-            unit: Unité de mesure.
-            location: Emplacement optionnel.
-            metadata: Métadonnées optionnelles.
-            data_origin: Origine des données (real/simulated).
-
-        Returns:
-            SensorRegistration si succès, None en cas d'échec.
-        """
         try:
-            # 1. Création du modèle d'enregistrement
+            if not isinstance(sensor_id, str) or not sensor_id.strip():
+                raise ValueError("Invalid sensor ID")
+
+            if isinstance(reading, bool):
+                raise ValueError("Boolean reading rejected")
+
+            if not isinstance(reading, (int, float)):
+                raise ValueError("Invalid numeric reading")
+
+            if not math.isfinite(reading):
+                raise ValueError("Non-finite reading")
+
+            state = self.provider.get_sensor(sensor_id)
+
+            if state is None and isinstance(
+                self.provider, SimulatedProvider
+            ):
+                restored = self.get_sensor_state(sensor_id)
+
+                if restored is not None:
+                    self.provider.set_sensor_config(
+                        sensor_id,
+                        type=restored.type,
+                        location=restored.location,
+                        metadata=restored.metadata
+                    )
+
+                    state = self.provider.get_sensor(sensor_id)
+
+            if state is None:
+                raise ValueError("Unknown sensor")
+
+            allowed_units = {
+                SensorType.TEMPERATURE: {
+                    "\u00b0C", "\u00b0F", "K"
+                },
+                SensorType.HUMIDITY: {"%", "%RH"},
+                SensorType.PRESSURE: {"Pa", "hPa", "kPa"}
+            }
+
+            supported_units = {
+                "\u00b0C", "\u00b0F", "K",
+                "%", "%RH", "Pa", "hPa", "kPa",
+                "dBm", "dB", "ms", "s", "V", "mV",
+                "A", "mA", "W", "mW", "m", "cm",
+                "mm", "lux", "ppm", "Hz", "B",
+                "count", "1"
+            }
+
+            if not isinstance(unit, str) or unit not in supported_units:
+                raise ValueError("Unsupported unit")
+
+            allowed = allowed_units.get(state.type)
+
+            if allowed is not None and unit not in allowed:
+                raise ValueError("Incompatible sensor unit")
+
+            if self.provider.is_simulated:
+                origin = DataOrigin.SIMULATED
+            else:
+                origin = DataOrigin.UNKNOWN
+
+            if metadata is not None and not isinstance(metadata, dict):
+                raise ValueError("Metadata must be a dictionary")
+
+            json.dumps(metadata or {}, allow_nan=False)
+
             reg = SensorRegistration(
                 sensor_id=sensor_id,
-                sensor_type=self._detect_sensor_type(unit),
+                sensor_type=state.type,
                 reading=reading,
                 unit=unit,
                 location=location,
                 metadata=metadata or {},
-                data_origin=data_origin,
+                data_origin=origin
             )
 
-            # 2. Déterminer la validité
             validity = self._determine_validity(reg)
-
-            # 3. Mettre à jour la validité dans l'enregistrement
             reg.data_validity = validity
 
-            # 4. Enregistrer en SQLite
-            self._store_measurement(reg)
+            timestamp = datetime.now(timezone.utc)
 
-            # 5. Mettre à jour l'état du capteur
-            self._update_sensor_state(reg, validity)
+            stored = self._store_measurement(reg, timestamp)
 
-            logger.info(
-                "Mesure enregistrée: sensor_id=%s, value=%s %s, validity=%s",
-                sensor_id,
-                reading,
-                unit,
-                validity.value,
-            )
+            if not stored:
+                return None
+
+            try:
+                if isinstance(self.provider, SimulatedProvider):
+                    self.provider.add_measurement(sensor_id, {
+                        "timestamp_utc": timestamp.isoformat(),
+                        "reading": reg.reading,
+                        "unit": reg.unit,
+                        "data_origin": origin.value,
+                        "data_validity": validity.value
+                    })
+
+                    self.provider.update_sensor_state(
+                        sensor_id,
+                        validity == DataValidity.VALID,
+                        None if validity == DataValidity.VALID
+                        else "Invalid measurement"
+                    )
+            except Exception:
+                logger.exception(
+                    "Measurement committed but provider "
+                    "synchronization failed: %s",
+                    sensor_id
+                )
 
             return reg
 
-        except ValueError as e:
-            logger.error("Erreur de validation lors de l'enregistrement: %s", e)
-            return None
-        except Exception as e:
-            logger.error("Erreur inattendue lors de l'enregistrement: %s", e)
+        except Exception as exc:
+            logger.error("Measurement rejected or failed: %s", exc)
             return None
 
-    # --- Consultation des données ---
+
+    def _visible_origin(self):
+        return (
+            DataOrigin.SIMULATED.value
+            if self.provider.is_simulated
+            else DataOrigin.REAL.value
+        )
 
     def get_last_measurement(self, sensor_id: str) -> Optional[Dict[str, Any]]:
         """Recupère la dernière mesure d'un capteur.
@@ -166,22 +278,22 @@ class SensorService:
         cursor = conn.cursor()
         cursor.execute(
             """SELECT * FROM sensor_readings 
-               WHERE sensor_id = ? 
-               ORDER BY timestamp DESC 
+               WHERE sensor_id = ? AND data_origin = ?
+               ORDER BY timestamp DESC, id DESC
                LIMIT 1""",
-            (sensor_id,),
+            (sensor_id, self._visible_origin()),
         )
         row = cursor.fetchone()
         if row is None:
             return None
 
         return {
-            "sensor_id": row[1],
-            "value": row[3],
-            "unit": row[4],
-            "timestamp_utc": row[1],
-            "data_origin": row[6],
-            "data_validity": row[7],
+            "sensor_id": row["sensor_id"],
+            "value": row["value"],
+            "unit": row["unit"],
+            "timestamp_utc": row["timestamp"],
+            "data_origin": row["data_origin"],
+            "data_validity": row["data_validity"],
         }
 
     def get_measurements_history(
@@ -207,28 +319,30 @@ class SensorService:
         conn = self.database._get_connection()
         cursor = conn.cursor()
 
-        # Construction de la requête avec filtres temporels
-        query = """SELECT * FROM sensor_readings 
-                   WHERE sensor_id = ? 
-                   ORDER BY timestamp DESC"""
+        where, params = self._history_filters(
+            sensor_id, start_time, end_time
+        )
 
-        params = [sensor_id]
+        query = (
+            "SELECT * FROM sensor_readings WHERE "
+            + where
+            + " ORDER BY timestamp DESC, id DESC"
+        )
 
-        if start_time:
-            query += " AND timestamp >= ?"
-            params.append(start_time.isoformat())
-        if end_time:
-            query += " AND timestamp <= ?"
-            params.append(end_time.isoformat())
+        if offset < 0:
+            raise ValueError("Invalid offset")
+
+        if limit is not None:
+            if limit < 1:
+                raise ValueError("Invalid limit")
+            query += " LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        elif offset:
+            query += " LIMIT -1 OFFSET ?"
+            params.append(offset)
 
         cursor.execute(query, params)
         rows = cursor.fetchall()
-
-        # Appliquer le limite
-        if limit:
-            rows = rows[:limit]
-        if offset:
-            rows = rows[offset:]
 
         results = []
         for row in rows:
@@ -241,14 +355,14 @@ class SensorService:
 
             results.append(
                 {
-                    "id": row[0],
-                    "sensor_id": row[1],
-                    "value": row[3],
-                    "unit": row[4],
-                    "timestamp_utc": row[1],
-                    "data_origin": row[6],
-                    "data_validity": row[7],
-                    "metadata": row[5] if len(row) > 5 and row[5] else {},
+                    "id": row["id"],
+                    "sensor_id": row["sensor_id"],
+                    "value": row["value"],
+                    "unit": row["unit"],
+                    "timestamp_utc": row["timestamp"],
+                    "data_origin": row["data_origin"],
+                    "data_validity": row["data_validity"],
+                    "metadata": self._decode_metadata(row["metadata_json"]),
                     "config": {
                         "location": config_row[0] if config_row else None,
                         "unit": config_row[1] if config_row else None,
@@ -263,56 +377,76 @@ class SensorService:
 
     # --- Détection de doublons et données périmées ---
 
-    def is_duplicate(
-        self, sensor_id: str, reading: float, unit: str, timestamp: datetime
-    ) -> bool:
-        """Détermine si une mesure est un doublon récent.
+    def _history_filters(
+        self, sensor_id, start_time=None, end_time=None
+    ):
+        clauses = ["sensor_id = ?", "data_origin = ?"]
+        params = [sensor_id, self._visible_origin()]
 
-        Args:
-            sensor_id: Identifiant du capteur.
-            reading: Valeur à vérifier.
-            unit: Unité de la valeur.
-            timestamp: Horodatage de la mesure.
+        for value in (start_time, end_time):
+            if value is not None and value.utcoffset() is None:
+                raise ValueError("Timezone required")
 
-        Returns:
-            True si la mesure est considérée comme un doublon.
-        """
-        conn = self.database._get_connection()
-        cursor = conn.cursor()
+        if start_time and end_time and start_time > end_time:
+            raise ValueError("Invalid date range")
 
-        # Récupérer la mesure la plus récente du même capteur avec la même unité
-        cursor.execute(
-            """SELECT value, timestamp FROM sensor_readings 
-               WHERE sensor_id = ? 
-               AND unit = ? 
-               AND timestamp > ? 
-               ORDER BY timestamp DESC 
-               LIMIT 1""",
-            (sensor_id, unit, timestamp.isoformat()),
+        if start_time:
+            clauses.append("timestamp >= ?")
+            params.append(
+                start_time.astimezone(timezone.utc).isoformat()
+            )
+
+        if end_time:
+            clauses.append("timestamp <= ?")
+            params.append(
+                end_time.astimezone(timezone.utc).isoformat()
+            )
+
+        return " AND ".join(clauses), params
+
+    def count_measurements(
+        self, sensor_id, start_time=None, end_time=None
+    ):
+        where, params = self._history_filters(
+            sensor_id, start_time, end_time
         )
 
-        row = cursor.fetchone()
-        if row is None:
-            return False
+        conn = self.database._get_connection()
 
-        last_value = row[0]
-        last_timestamp = row[1]
+        row = conn.execute(
+            "SELECT COUNT(*) FROM sensor_readings WHERE " + where,
+            params
+        ).fetchone()
 
-        # Un doublon si la même valeur dans les 5 minutes précédentes
-        from datetime import datetime as _dt
+        return row[0]
 
-        if isinstance(last_timestamp, str):
-            last_ts = _dt.fromisoformat(last_timestamp)
-        else:
-            last_ts = last_timestamp
 
-        time_diff = (timestamp - last_ts).total_seconds()
-        if time_diff < 300:  # 5 minutes
-            # Valeur très proche (dans 0.01 unité)
-            if abs(reading - last_value) <= self._duplicate_threshold:
-                return True
+    def is_duplicate(
+        self, sensor_id: str, reading: float,
+        unit: str, timestamp: datetime
+    ) -> bool:
 
-        return False
+        if timestamp.utcoffset() is None:
+            raise ValueError("Timezone required")
+
+        stamp = timestamp.astimezone(
+            timezone.utc
+        ).isoformat()
+
+        conn = self.database._get_connection()
+
+        row = conn.execute(
+            """SELECT 1 FROM sensor_readings
+               WHERE sensor_id = ?
+               AND timestamp = ?
+               AND unit = ?
+               AND value = ?
+               LIMIT 1""",
+            (sensor_id, stamp, unit, reading)
+        ).fetchone()
+
+        return row is not None
+
 
     def is_stale(self, sensor_id: str, max_age_seconds: int = 300) -> bool:
         """Vérifie si la dernière mesure d'un capteur est périmée.
@@ -329,10 +463,10 @@ class SensorService:
 
         cursor.execute(
             """SELECT timestamp FROM sensor_readings 
-               WHERE sensor_id = ? 
-               ORDER BY timestamp DESC 
+               WHERE sensor_id = ? AND data_origin = ?
+               ORDER BY timestamp DESC, id DESC
                LIMIT 1""",
-            (sensor_id,),
+            (sensor_id, self._visible_origin()),
         )
 
         row = cursor.fetchone()
@@ -348,8 +482,14 @@ class SensorService:
         else:
             last_ts = last_timestamp
 
-        age = (datetime.now(timezone.utc) - last_ts).total_seconds()
-        return age > max_age_seconds
+        if last_ts.utcoffset() is None:
+            return True
+
+        age = (
+            datetime.now(timezone.utc) - last_ts
+        ).total_seconds()
+
+        return age < 0 or age >= max_age_seconds
 
     def is_stale_by_sensor(self, sensor_id: str) -> bool:
         """Vérifie si un capteur spécifique a des données périmées.
@@ -364,198 +504,148 @@ class SensorService:
 
     # --- Gestion de l'état du capteur ---
 
-    def _determine_validity(self, reg: SensorRegistration) -> DataValidity:
-        """Détermine l'état de validité d'un enregistrement.
 
-        Règles :
-        - Si l'unité n'est pas reconnue -> INVALID
-        - Si la valeur hors bornes -> INVALID
-        - Par défaut -> VALID
+    def _determine_validity(
+        self, reg: SensorRegistration
+    ) -> DataValidity:
 
-        Args:
-            reg: Enregistrement de mesure à valider.
-
-        Returns:
-            État de validité.
-        """
-        # Vérifier l'unité reconnue
-        recognized_units: set[str] = {"°C", "hPa", "m", "%", "kg", "Pa"}
-        if reg.unit not in recognized_units:
+        if not math.isfinite(reg.reading):
             return DataValidity.INVALID
 
-        # Vérifier les bornes selon le type
-        if reg.unit == "°C" and (reg.reading < -50 or reg.reading > 100):
+        if reg.sensor_type == SensorType.HUMIDITY:
+            if reg.unit in {"%", "%RH"}:
+                if not 0 <= reg.reading <= 100:
+                    return DataValidity.INVALID
+
+        if reg.unit == "K" and reg.reading < 0:
             return DataValidity.INVALID
-        if reg.unit == "%" and (reg.reading < 0 or reg.reading > 100):
+
+        if reg.unit == "\u00b0C" and reg.reading < -273.15:
             return DataValidity.INVALID
-        if reg.unit == "m" and reg.reading < 0:
+
+        if reg.unit == "\u00b0F" and reg.reading < -459.67:
             return DataValidity.INVALID
 
         return DataValidity.VALID
 
-    def _store_measurement(self, reg: SensorRegistration) -> None:
-        """Stocke une mesure en base de données SQLite.
 
-        Args:
-            reg: Enregistrement de mesure à stocker.
-        """
+
+    def _store_measurement(
+        self, reg: SensorRegistration,
+        timestamp: datetime
+    ) -> bool:
+
         conn = self.database._get_connection()
-        cursor = conn.cursor()
+        stamp = timestamp.isoformat()
 
-        # Vérifier si c'est un doublon avant d'insérer
-        if self.is_duplicate(
-            reg.sensor_id,
-            reg.reading,
-            reg.unit,
-            datetime.now(timezone.utc),
-        ):
-            logger.debug(
-                "Mesure détectée comme doublon, ignorée: sensor_id=%s", reg.sensor_id
+        valid = reg.data_validity == DataValidity.VALID
+
+        if conn.in_transaction:
+            raise RuntimeError("Unexpected active transaction")
+
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+
+            if self.is_duplicate(
+                reg.sensor_id, reg.reading,
+                reg.unit, timestamp
+            ):
+                return False
+
+            existing = conn.execute(
+                """SELECT unit FROM sensor_config
+                   WHERE sensor_id = ?""",
+                (reg.sensor_id,)
+            ).fetchone()
+
+            if existing is not None and existing[0] != reg.unit:
+                raise ValueError("Sensor unit changed")
+
+            conn.execute(
+                """INSERT INTO sensor_config
+                   (sensor_id, location, unit,
+                    is_active, schema_version)
+                   VALUES (?, ?, ?, 1, 'v1.1')
+                   ON CONFLICT(sensor_id) DO NOTHING""",
+                (reg.sensor_id, reg.location, reg.unit)
             )
-            return
 
-        # Insérer la mesure
-        now = datetime.now(timezone.utc).isoformat()
-        cursor.execute(
-            """INSERT INTO sensor_readings 
-               (timestamp, sensor_id, value, unit, metadata_json, data_origin, data_validity) 
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (
-                now,
-                reg.sensor_id,
-                reg.reading,
-                reg.unit,
-                str(reg.metadata or {}),
-                reg.data_origin.value,
-                reg.data_validity.value,
-            ),
-        )
-
-        # Mettre à jour sensor_config si nouveau capteur
-        cursor.execute(
-            "SELECT sensor_id FROM sensor_config WHERE sensor_id = ?",
-            (reg.sensor_id,),
-        )
-        if cursor.fetchone() is None:
-            cursor.execute(
-                """INSERT INTO sensor_config (sensor_id, location, unit, is_active, schema_version)
-                   VALUES (?, ?, ?, 1, ?)""",
+            conn.execute(
+                """INSERT INTO sensor_readings
+                   (timestamp, sensor_id, value, unit,
+                    metadata_json, data_origin, data_validity)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 (
+                    stamp,
                     reg.sensor_id,
-                    reg.location,
+                    reg.reading,
                     reg.unit,
-                    "v1.1",
-                ),
+                    json.dumps(
+                        reg.metadata or {},
+                        ensure_ascii=False,
+                        allow_nan=False
+                    ),
+                    reg.data_origin.value,
+                    reg.data_validity.value
+                )
             )
 
-        # Mettre à jour sensor_health
-        cursor.execute(
-            "SELECT sensor_id FROM sensor_health WHERE sensor_id = ?",
-            (reg.sensor_id,),
-        )
-        if cursor.fetchone() is None:
-            cursor.execute(
-                """INSERT INTO sensor_health 
-                   (sensor_id, online, last_seen, data_origin, data_validity) 
-                   VALUES (?, 1, ?, ?, ?)""",
+            conn.execute(
+                """INSERT INTO sensor_health
+                   (sensor_id, online, last_seen,
+                    consecutive_failures,
+                    data_origin, data_validity, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(sensor_id) DO UPDATE SET
+                    online = excluded.online,
+                    last_seen = excluded.last_seen,
+                    consecutive_failures =
+                        CASE WHEN excluded.online = 1 THEN 0
+                        ELSE sensor_health.consecutive_failures + 1
+                        END,
+                    data_origin = excluded.data_origin,
+                    data_validity = excluded.data_validity,
+                    updated_at = excluded.updated_at""",
                 (
                     reg.sensor_id,
-                    now,
+                    int(valid),
+                    stamp,
+                    0 if valid else 1,
                     reg.data_origin.value,
                     reg.data_validity.value,
-                ),
-            )
-        else:
-            # Mise à jour
-            now_str = datetime.now(timezone.utc).isoformat()
-            validity = self._determine_validity(reg)
-            if validity == DataValidity.VALID:
-                new_failures = 0
-            else:
-                cursor.execute(
-                    "SELECT consecutive_failures FROM sensor_health WHERE sensor_id = ?",
-                    (reg.sensor_id,),
+                    stamp
                 )
-                row = cursor.fetchone()
-                new_failures = (row[0] + 1) if row and row[0] is not None else 1
-
-            cursor.execute(
-                """UPDATE sensor_health 
-                   SET online = ?, last_seen = ?, consecutive_failures = ?, data_validity = ?, updated_at = CURRENT_TIMESTAMP
-                   WHERE sensor_id = ?""",
-                (
-                    validity == DataValidity.VALID,
-                    now_str,
-                    new_failures,
-                    validity.value,
-                    reg.sensor_id,
-                ),
             )
 
-        conn.commit()
+        return True
 
-    def _update_sensor_state(
-        self, reg: SensorRegistration, validity: DataValidity
-    ) -> None:
-        """Met à jour l'état du capteur après enregistrement.
 
-        Args:
-            reg: Enregistrement de mesure.
-            validity: Validité déterminée.
-        """
-        conn = self.database._get_connection()
-        cursor = conn.cursor()
-
-        now = datetime.now(timezone.utc).isoformat()
-
-        # Vérifier si le capteur existe déjà en santé
-        cursor.execute(
-            "SELECT online, consecutive_failures, data_validity FROM sensor_health WHERE sensor_id = ?",
-            (reg.sensor_id,),
-        )
-        row = cursor.fetchone()
-
-        if row is None:
-            # Nouveau capteur - insérer
-            cursor.execute(
-                """INSERT INTO sensor_health 
-                   (sensor_id, online, last_seen, consecutive_failures, data_origin, data_validity) 
-                   VALUES (?, 1, ?, 0, ?, ?)""",
-                (reg.sensor_id, now, reg.data_origin.value, validity.value),
-            )
-        else:
-            # Mise à jour
-            if validity == DataValidity.VALID:
-                new_failures = 0
-            else:
-                new_failures = (row[1] + 1) if row and row[1] is not None else 1
-
-            cursor.execute(
-                """UPDATE sensor_health 
-                   SET online = ?, last_seen = ?, consecutive_failures = ?, data_validity = ?, updated_at = CURRENT_TIMESTAMP
-                   WHERE sensor_id = ?""",
-                (validity == DataValidity.VALID, now, new_failures, validity.value, reg.sensor_id),
-            )
-
-        conn.commit()
-
-    # --- Fabrication de type de capteur ---
 
     def _detect_sensor_type(self, unit: str) -> SensorType:
-        """Détermine le type de capteur à partir de l'unité.
 
-        Args:
-            unit: Unité de mesure.
+        if unit in {"\u00b0C", "\u00b0F", "K"}:
+            return SensorType.TEMPERATURE
 
-        Returns:
-            Type de capteur SensorType.
-        """
-        unit_to_type: dict[str, SensorType] = {
-            "°C": SensorType.TEMPERATURE,
-            "hPa": SensorType.PRESSURE,
-            "%": SensorType.HUMIDITY,
-            "m": SensorType.GENERIC,
-            "kg": SensorType.GENERIC,
-            "Pa": SensorType.PRESSURE,
-        }
-        return unit_to_type.get(unit, SensorType.GENERIC)
+        if unit in {"%", "%RH"}:
+            return SensorType.HUMIDITY
+
+        if unit in {"Pa", "hPa", "kPa"}:
+            return SensorType.PRESSURE
+
+        return SensorType.GENERIC
+
+
+    @staticmethod
+    def _decode_metadata(raw):
+        if not raw:
+            return {}
+
+        try:
+            value = json.loads(raw)
+        except (ValueError, TypeError):
+            return {"legacy_raw": raw}
+
+        if isinstance(value, dict):
+            return value
+
+        return {"legacy_value": value}

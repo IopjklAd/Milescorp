@@ -96,31 +96,43 @@ def test_database_persistence(temp_db_path):
     db2.close()
 
 
+
 def test_database_isolation_main_db(temp_db_path):
-    """Les tests doivent utiliser une base temporaire et ne pas modifier la base principale."""
-    # Vérifier que la base principale existe et a des événements
-    import os
-    main_db_path = os.path.join(os.path.dirname(temp_db_path), "miles.db")
-    main_exists = os.path.exists(main_db_path)
-    
-    # Créer une nouvelle base de données temporaire
-    db = Database(db_path=temp_db_path)
-    db.log_event("isolation_test", "Test d'isolation")
-    db.close()
-    
-    # Vérifier que l'événement n'est pas dans la base principale (si elle existe)
-    if main_exists:
-        import app.services.database as db_module
-        # Réinitialiser pour ce test
-        db_module.db._conn = None
-        main_db = db_module.Database(db_path=main_db_path)
-        # La base principale ne doit pas avoir notre événement d'isolation
-        conn = main_db._get_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM system_events WHERE message = 'isolation_test'")
-        count = cursor.fetchone()[0]
-        assert count == 0, "L'événement d'isolation ne doit pas être dans la base principale"
-        main_db.close()
-    else:
-        # Si la base principale n'existe pas, le test est trivially positif
-        pass
+    reference_path = os.path.join(
+        os.path.dirname(temp_db_path),
+        "reference.db"
+    )
+
+    reference = Database(reference_path)
+    isolated = Database(temp_db_path)
+
+    try:
+        reference.log_event(
+            "reference", "Original data"
+        )
+
+        isolated.log_event(
+            "isolation_test", "Test isolation"
+        )
+
+        ref_conn = reference._get_connection()
+        iso_conn = isolated._get_connection()
+
+        assert ref_conn.execute(
+            "SELECT COUNT(*) FROM system_events "
+            "WHERE event_type = 'isolation_test'"
+        ).fetchone()[0] == 0
+
+        assert ref_conn.execute(
+            "SELECT COUNT(*) FROM system_events "
+            "WHERE event_type = 'reference'"
+        ).fetchone()[0] == 1
+
+        assert iso_conn.execute(
+            "SELECT COUNT(*) FROM system_events "
+            "WHERE event_type = 'isolation_test'"
+        ).fetchone()[0] == 1
+
+    finally:
+        reference.close()
+        isolated.close()

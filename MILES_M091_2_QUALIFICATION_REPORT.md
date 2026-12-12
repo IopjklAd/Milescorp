@@ -2,7 +2,7 @@
 
 Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 décembre 2026
 
-**PARTIAL.** Le correctif HTTP est validé en logiciel et le binaire privé est vérifié. Le téléversement et la qualification matérielle de M091.2 restent en attente de l’autorisation explicite. Le firmware M091.1 répond toujours.
+**PARTIAL.** Le téléversement autorisé a été interrompu après 12 blocs contrôlés sur 45. **Application incomplète, démarrage non garanti.** Reprise en mode BOOT à partir de `0x58000` après contrôle de la carte et du binaire. Vérification intégrale, Wi-Fi, HTTP strict, capteurs et stabilité de 30 minutes en attente.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -22,10 +22,10 @@ La compilation privée a réutilisé la configuration validée en M091.1. Flash 
 
 - Avant écriture, le firmware M091.1 joignable a annoncé le même ESP32-D0WD-V3, code de révision 301, et deux Content-Type sur /api/status.
 - Intégrité de l’image privée avant transfert · SHA-256 local vérifié sur l’image applicative de 1084672 octets.
-- Vérification indépendante de l’application écrite · résultat positif absent.
-- Démarrage du binaire M091.2 non observé.
-- L’unicité physique de Content-Type et le Wi-Fi restent à confirmer.
-- Essais physiques bouton seul, VL53L3CX seul et fonctionnement simultané en attente.
+- Même ESP32-D0WD-V3 révision 3.1 et flash de 4 Mo identifiés sur COM6 après passage manuel en mode BOOT. Identifiant matériel comparé localement.
+- Écriture limitée à la partition applicative à partir de 0x10000, à 38 400 bauds. Les 12 premiers blocs de 24 Kio ont été acceptés, soit 294 912 octets. Le bloc 0x58000 reste à contrôler.
+- Aucun résultat de vérification globale de l’image, de démarrage ou de connexion Wi-Fi après cette écriture partielle.
+- Aucun essai HTTP physique M091.2, ni bouton seul, ni VL53L3CX seul, ni essai simultané, ni interruption Wi-Fi contrôlée, ni campagne de stabilité. Les mesures de M091.1 ne valident pas le correctif.
 
 ## Limites et risque I²C
 

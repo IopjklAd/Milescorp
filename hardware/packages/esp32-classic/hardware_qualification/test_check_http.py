@@ -1,7 +1,7 @@
 from copy import deepcopy
 import unittest
 
-from check_http import MODULUS, ROUTES, check_sensors, decode_json, validate_route
+from check_http import MODULUS, ROUTES, check_content_type, check_sensors, decode_json, validate_route
 
 
 def sample():
@@ -27,6 +27,24 @@ class ContractTests(unittest.TestCase):
         for text in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":Infinity}', b'[]'):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 decode_json(text)
+
+    def test_single_content_type(self):
+        check_content_type([("content-type", "Text/HTML; charset=utf-8")], "text/html")
+        check_content_type([("Content-Type", "application/json")], "application/json")
+
+    def test_missing_content_type(self):
+        with self.assertRaisesRegex(ValueError, "content-type-count"):
+            check_content_type([], "application/json")
+
+    def test_duplicate_content_type(self):
+        for other in ("text/html; charset=utf-8", "application/json"):
+            with self.subTest(other=other), self.assertRaisesRegex(ValueError, "content-type-count"):
+                check_content_type([("Content-Type", "text/html; charset=utf-8"), ("content-type", other)],
+                                   "text/html")
+
+    def test_joined_content_type(self):
+        with self.assertRaisesRegex(ValueError, "content-type"):
+            check_content_type([("Content-Type", "text/html; charset=utf-8, text/html; charset=utf-8")], "text/html")
 
     def test_absence(self):
         self.assertEqual(check_sensors(sample(), True)[:3], ("test-device", "test-boot", 100))

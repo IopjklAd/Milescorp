@@ -19,12 +19,13 @@ class WebServer {
   void onNotFound(Handler handler) { missing = std::move(handler); }
   String arg(const char* name) const { return std::string(name) == "plain" ? input : String(); }
   String uri() const { return path; }
-  void sendHeader(const String& key, const String& value) { headers[key.value] = value.value; }
+  void sendHeader(const String& key, const String& value) { headers.emplace(key.value, value.value); }
   void send(int code, const String& mime, const String& body) {
     if (status != 0) throw std::logic_error("multiple HTTP replies");
     status = code;
     type = mime;
     response = body;
+    sendHeader("Content-Type", mime);
   }
   void handleClient() {
     auto route = routes.find({method, path.value});
@@ -35,6 +36,6 @@ class WebServer {
   Handler missing;
   HTTPMethod method;
   String path, input, response, type;
-  std::map<std::string, std::string> headers;
+  std::multimap<std::string, std::string> headers;
   int status = 0;
 };

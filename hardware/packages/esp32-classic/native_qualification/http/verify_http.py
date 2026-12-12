@@ -17,10 +17,10 @@ def unique_object(items):
 
 responses = {}
 for row in Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
-    name, status, mime, header, payload = row.split("\t")
+    name, status, mime, count, header, payload = row.split("\t")
     if name in responses:
         raise ValueError(f"duplicate response: {name}")
-    responses[name] = (int(status), mime, header, bytes.fromhex(payload).decode("utf-8"))
+    responses[name] = (int(status), mime, int(count), header, bytes.fromhex(payload).decode("utf-8"))
 
 passed = failed = 0
 
@@ -33,8 +33,9 @@ def check(ok, name):
 
 
 def reply(name, code=200, mime="application/json"):
-    status, content_type, header, raw = responses[name]
+    status, content_type, count, header, raw = responses[name]
     check((status, content_type, header) == (code, mime, mime), f"{name} status and MIME")
+    check(count == 1, f"{name} exactly one Content-Type")
     if mime == "application/json":
         try:
             return json.loads(raw, parse_constant=reject_constant, object_pairs_hook=unique_object)

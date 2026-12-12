@@ -57,14 +57,12 @@ void HttpServer::handleRoot() {
   html += F("<a href='/api/sensors'>/api/sensors</a>, <a href='/api/capabilities'>/api/capabilities</a></p>");
   html += F("<p>Uptime: "); html += (millis()); html += F(" ms</p>");
   html += F("</body></html>");
-  _server.sendHeader(F("Content-Type"), F("text/html; charset=utf-8"));
   _server.send(200, F("text/html; charset=utf-8"), html);
 }
 
 void HttpServer::handleHealth() {
   _requestCount++;
   String json = buildHealthJson();
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -88,7 +86,6 @@ String HttpServer::buildHealthJson() {
 void HttpServer::handleStatus() {
   _requestCount++;
   String json = buildStatusJson();
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -128,7 +125,6 @@ void HttpServer::handlePing() {
   String json = F("{\"ping\":\"ok\",\"timestamp_ms\":");
   json += millis();
   json += F("}");
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -137,19 +133,16 @@ void HttpServer::handleEcho() {
   String body = _server.arg("plain");
 
   if (body.length() == 0) {
-    _server.sendHeader(F("Content-Type"), F("application/json"));
     _server.send(400, F("application/json"), F("{\"error\":\"corps vide\"}"));
     return;
   }
 
   if (body.length() > MAX_JSON_BODY) {
-    _server.sendHeader(F("Content-Type"), F("application/json"));
     _server.send(413, F("application/json"), F("{\"error\":\"corps trop volumineux\"}"));
     return;
   }
 
   if (!isValidJSON(body)) {
-    _server.sendHeader(F("Content-Type"), F("application/json"));
     _server.send(400, F("application/json"), F("{\"error\":\"JSON invalide\"}"));
     return;
   }
@@ -160,7 +153,6 @@ void HttpServer::handleEcho() {
   json += millis();
   json += F("}");
 
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -185,14 +177,12 @@ void HttpServer::handleTelemetry() {
   json += F("\"simulated\":false");
   json += F("}");
 
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
 void HttpServer::handleCapabilities() {
   _requestCount++;
   String json = buildCapabilitiesJson();
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -219,7 +209,6 @@ String HttpServer::buildCapabilitiesJson() {
 void HttpServer::handleSensors() {
   _requestCount++;
   String json = buildSensorsJson();
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(200, F("application/json"), json);
 }
 
@@ -348,6 +337,5 @@ void HttpServer::handleNotFound() {
   String message = F("{\"error\":\"route introuvable\",\"path\":\"");
   message += jsonEscape(_server.uri());
   message += F("\"}");
-  _server.sendHeader(F("Content-Type"), F("application/json"));
   _server.send(404, F("application/json"), message);
 }

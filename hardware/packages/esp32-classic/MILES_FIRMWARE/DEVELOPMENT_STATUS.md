@@ -107,3 +107,10 @@ Le firmware avec la configuration Wi-Fi locale a été écrit et vérifié sur l
 
 - [Rapport M091 et reprise M091.1](../../../../MILES_M091_HARDWARE_QUALIFICATION_REPORT.md)
 - [Preuves expurgées](../../../../MILES_M091_EVIDENCE.md)
+
+## M091.2 · Correctif Content-Type et qualification PARTIAL
+
+Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu natif a réussi 366 vérifications et le collecteur 12 tests synthétiques. Le correctif HTTP est validé en logiciel et le binaire privé est vérifié. Le téléversement et la qualification matérielle de M091.2 restent en attente de l’autorisation explicite. Le firmware M091.1 répond toujours.
+
+- [Rapport M091.2](../../../../MILES_M091_2_QUALIFICATION_REPORT.md)
+- [Preuves expurgées](../../../../MILES_M091_2_EVIDENCE.md)

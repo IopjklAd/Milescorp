@@ -86,6 +86,13 @@ def check_sensors(data, distance_absent):
     return data["device_id"], data["boot_id"], now, records
 
 
+def check_content_type(headers, expected):
+    values = [value for name, value in headers if name.lower() == "content-type"]
+    check(len(values) == 1, "content-type-count")
+    value = values[0]
+    check("," not in value and value.partition(";")[0].strip().lower() == expected, "content-type")
+
+
 def read_route(address, route, timeout):
     connection = HTTPConnection(str(address), timeout=timeout)
     payload = b'{"probe":"M091"}' if route == "/api/echo" else None
@@ -97,8 +104,7 @@ def read_route(address, route, timeout):
             check(response.status == 200, "http-status")
             body = response.read(MAX_BODY + 1)
             check(len(body) <= MAX_BODY, "body-limit")
-            mime = response.getheader("Content-Type", "").split(";")[0].strip().lower()
-        check(mime == ("text/html" if route == "/" else "application/json"), "content-type")
+            check_content_type(response.getheaders(), "text/html" if route == "/" else "application/json")
         if route == "/":
             check(b"MILES_FIRMWARE" in body, "root-page")
             value = None

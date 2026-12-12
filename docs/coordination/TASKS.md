@@ -162,4 +162,4 @@ Convention :
 
 | ID | Titre | Statut | Assigné à | Périmètre | Contrôles | Mis à jour le |
 |---|---|---|---|---|---|---|
-| TASK-M091-2 | Unicité de Content-Type et qualification des capteurs | IN_PROGRESS | Codex | ESP32 classique, tests et rapports de qualification | Régression native, build privé, essais COM6 et HTTP après autorisation | 2026-12-12 |
+| TASK-M091-2 | Unicité de Content-Type et qualification des capteurs | BLOCKED | Codex | ESP32 classique, tests et rapports de qualification | 366 vérifications natives, 12 tests synthétiques et résultats physiques dans le rapport M091.2 | 2026-12-12 |

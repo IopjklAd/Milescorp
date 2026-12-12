@@ -22,8 +22,10 @@ void request(HttpServer& server, const char* label, HTTPMethod method, String pa
   network.headers.clear();
   network.status = 0;
   server.handleClient();
+  const auto contentType = network.headers.find("Content-Type");
   std::cout << label << '\t' << network.status << '\t' << network.type.value
-            << '\t' << network.headers.at("Content-Type") << '\t'
+            << '\t' << network.headers.count("Content-Type")
+            << '\t' << (contentType != network.headers.end() ? contentType->second : "") << '\t'
             << hexEncode(network.response.value) << '\n';
 }
 

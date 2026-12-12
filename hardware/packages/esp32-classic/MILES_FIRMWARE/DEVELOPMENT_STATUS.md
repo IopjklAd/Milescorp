@@ -100,3 +100,10 @@ L’ESP32 classique a été identifié et le build privé a réussi. Le téléve
 - [Rapport M091](../../../../MILES_M091_HARDWARE_QUALIFICATION_REPORT.md)
 - [Preuves M091 expurgées](../../../../MILES_M091_EVIDENCE.md)
 - [Scripts matériels](../hardware_qualification/README.md)
+
+## M091.1 · Matériel ESP32 partiellement qualifié
+
+Le firmware avec la configuration Wi-Fi locale a été écrit et vérifié sur l’ESP32 classique. Le démarrage et le réseau ont été observés. Les huit routes répondent, avec un défaut de doublon Content-Type conservé au registre. Le rapport détaille les essais physiques et la durée de stabilité réellement exécutés.
+
+- [Rapport M091 et reprise M091.1](../../../../MILES_M091_HARDWARE_QUALIFICATION_REPORT.md)
+- [Preuves expurgées](../../../../MILES_M091_EVIDENCE.md)

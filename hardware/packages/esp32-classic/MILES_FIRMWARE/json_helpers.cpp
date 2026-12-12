@@ -61,6 +61,8 @@ bool jsonParseString(const String& s, size_t& i, size_t len) {
         i += 6;
         continue;
       }
+      if (e != '"' && e != '\\' && e != '/' && e != 'b' &&
+          e != 'f' && e != 'n' && e != 'r' && e != 't') return false;
       i += 2;
       continue;
     }
@@ -75,7 +77,7 @@ bool jsonParseNumber(const String& s, size_t& i, size_t len) {
   if (i < len && s[i] == '-') i++;
   size_t dstart = i;
   while (i < len && s[i] >= '0' && s[i] <= '9') i++;
-  if (i == dstart) return false;
+  if (i == dstart || (i - dstart > 1 && s[dstart] == '0')) return false;
   if (i < len && s[i] == '.') {
     i++;
     size_t fstart = i;
@@ -162,18 +164,12 @@ bool jsonParseValue(const String& s, size_t& i, size_t len, int depth) {
 } // namespace
 
 bool isValidJSON(const String& s) {
-  String trimmed = s;
-  trimmed.trim();
-  size_t len = trimmed.length();
-  if (len < 2) return false;
-  if (trimmed[0] != '{' || trimmed[len - 1] != '}') return false;
-
+  const size_t len = s.length();
   size_t i = 0;
-  // Valeur attendue : l'objet racine (début '{' garanti).
-  if (!jsonParseValue(trimmed, i, len, 0)) return false;
-  while (i < len && jsonIsWs(trimmed[i])) i++;
-  // Aucun contenu autorisé après l'accolade fermante (hors whitespace)
-  if (i != len) return false;
+  while (i < len && jsonIsWs(s[i])) i++;
+  if (i == len || s[i] != '{') return false;
 
-  return true;
+  if (!jsonParseValue(s, i, len, 0)) return false;
+  while (i < len && jsonIsWs(s[i])) i++;
+  return i == len;
 }

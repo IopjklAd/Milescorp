@@ -1,9 +1,9 @@
 # MILES_FIRMWARE - Development checkpoint
 
-Date: 2026-12-09
+Date: 2026-12-12
 Version: 0.1.0-dev.1
 Target: esp32:esp32:esp32
-Status: NOT QUALIFIED - development only
+Status: SOFTWARE QUALIFICATION PASSED - development candidate
 
 ## Verified build
 
@@ -41,7 +41,7 @@ Previous native test reports:
 These results precede the latest driver modifications.
 They do not qualify the current production modules.
 
-## Remaining work
+## Remaining work at the historical checkpoint
 
 - Propagate actual ST initialization and readiness errors.
 - Expose native per-target RangeStatus.
@@ -78,6 +78,17 @@ E560258BAFB7D7F09698EE020DD92DC04E8C9161E506AF94079C3DCC2918845C
 Binary hash differs from step 79.
 Identical binary reproducibility is not established.
 
-The current checkpoint remains NOT QUALIFIED.
+At step 82, this checkpoint remained NOT QUALIFIED.
 No physical validation or upload performed.
 Production driver and manager tests remain outstanding.
+
+## Qualification 88.12–89 et publication M090
+
+Le firmware ESP32 classique `0.1.0-dev.1` est un candidat de développement qualifié dans le périmètre des tests natifs et de la compilation. La validation matérielle reste à réaliser.
+
+La qualification couvre les gestionnaires du bouton et du capteur VL53L3CX, le transport ST, les helpers JSON, les routes HTTP et le parcours capteurs vers HTTP avec des périphériques simulés. Le lanceur a rejoué les neuf campagnes. Les 335 vérifications réussies incluent 17 spécifications historiques indépendantes. Les deux builds de qualification ont réussi pour `esp32:esp32:esp32`. Les binaires applicatifs avaient la même taille et des empreintes différentes.
+
+- [Rapport de qualification](../../../../MILES_QUALIFICATION_REPORT.md)
+- [Rapport M090](../../../../MILES_M090_PUBLICATION_REPORT.md)
+- [Preuves de qualification expurgées](../../../../MILES_QUALIFICATION_EVIDENCE.md)
+- [Lanceur PowerShell et sources des bancs](../native_qualification/README.md)

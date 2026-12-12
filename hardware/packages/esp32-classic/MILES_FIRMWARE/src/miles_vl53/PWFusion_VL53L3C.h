@@ -58,6 +58,7 @@ typedef struct RangeData_s{
 	float SignalRate;  // mega counts per second
 	float AmbientRate; // mega counts per second
 	float Sigma;       // millimeters
+        uint8_t RangeStatus;
 } RangeData;
 
 typedef struct MeasurmentResult_s{
@@ -69,9 +70,11 @@ class VL53L3C
 {
   public:
     void begin(TwoWire &i2cPort = Wire);
+    VL53LX_Error beginChecked(TwoWire &i2cPort = Wire);
     VL53LX_Error startMeasurement();
     VL53LX_Error stopMeasurement();
     bool dataIsReady();
+    VL53LX_Error dataIsReadyChecked(bool &ready);
     VL53LX_Error startNextMeasurement();
     VL53LX_Error getMeasurmentData(MeasurmentResult *pResult);
     VL53LX_Error setDistanceMode(DistMode mode);
@@ -82,8 +85,8 @@ class VL53L3C
     bool read(uint16_t index, uint8_t *pData, uint32_t count);
 
   private:
-    TwoWire *_i2cPort;
-    VL53LX_Dev_t dev;
+    TwoWire *_i2cPort = nullptr;
+    VL53LX_Dev_t dev{};
 };
   
 #endif // PWFUSION_VL53L3C_H

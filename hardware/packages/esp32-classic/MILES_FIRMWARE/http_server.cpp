@@ -55,7 +55,7 @@ void HttpServer::handleRoot() {
   html += F("<p>Routes: <a href='/api/health'>/api/health</a>, <a href='/api/status'>/api/status</a>, ");
   html += F("<a href='/api/ping'>/api/ping</a>, <a href='/api/telemetry'>/api/telemetry</a>, ");
   html += F("<a href='/api/sensors'>/api/sensors</a>, <a href='/api/capabilities'>/api/capabilities</a></p>");
-  html += F("<p>Uptime: "); html += (millis() - _wifi.info().connectStartTime); html += F(" ms</p>");
+  html += F("<p>Uptime: "); html += (millis()); html += F(" ms</p>");
   html += F("</body></html>");
   _server.sendHeader(F("Content-Type"), F("text/html; charset=utf-8"));
   _server.send(200, F("text/html; charset=utf-8"), html);
@@ -71,7 +71,7 @@ void HttpServer::handleHealth() {
 String HttpServer::buildHealthJson() {
   String ip = _wifi.info().connected ? _wifi.info().localIP : String("non connecte");
   String statusStr = _wifi.info().connected ? F("connected") : F("disconnected");
-  String uptime = String(millis() - _wifi.info().connectStartTime);
+  String uptime = String(millis());
 
   String json = "{";
   json += F("\"status\":\"ok\",");
@@ -96,7 +96,7 @@ String HttpServer::buildStatusJson() {
   const WifiInfo& info = _wifi.info();
   String ip = info.connected ? info.localIP : String("non connecte");
   String statusStr = info.connected ? F("connected") : F("disconnected");
-  String uptime = String(millis() - info.connectStartTime);
+  String uptime = String(millis());
 
   String json = "{";
   json += F("\"device_id\":\""); json += jsonEscape(info.macAddress); json += F("\",");
@@ -170,7 +170,7 @@ void HttpServer::handleTelemetry() {
   const WifiInfo& info = _wifi.info();
   String ip = info.connected ? info.localIP : String("non connecte");
   String statusStr = info.connected ? F("connected") : F("disconnected");
-  String uptime = String(millis() - info.connectStartTime);
+  String uptime = String(millis());
 
   String json = "{";
   json += F("\"telemetry\":\"ok\",");
@@ -203,7 +203,7 @@ String HttpServer::buildCapabilitiesJson() {
   json += F("\"capabilities\":[");
   json += F("\"wifi-sta\",\"http-server\",\"json-api\",\"vl53l3cx-distance\",\"button-digital\",\"ir-emitter\",\"led-output\"");
   json += F("],");
-  json += F("\"routes\":[\"/\",\"api/health\",\"api/status\",\"api/ping\",\"api/echo\",\"api/telemetry\",\"api/capabilities\",\"api/sensors\"],");
+  json += F("\"routes\":[\"/\",\"/api/health\",\"/api/status\",\"/api/ping\",\"/api/echo\",\"/api/telemetry\",\"/api/capabilities\",\"/api/sensors\"],");
   json += F("\"sensors\":[\"distance_01\",\"button_01\"],");
   json += F("\"ir_enabled\":false,");
   json += F("\"led_enabled\":false,");
@@ -227,7 +227,7 @@ String HttpServer::buildSensorsJson() {
   unsigned long now = millis();
   String uptime_ms = String(now);
 
-  // Générer un boot_id stable basé sur l'adresse MAC et le temps de boot
+  // Stable random boot identifier, independent of Wi-Fi.
   String device_id = _wifi.info().macAddress;
   if (device_id.length() == 0) device_id = "esp32_unknown";
   static const String boot_id =
@@ -254,7 +254,7 @@ String HttpServer::buildSensorsJson() {
   json += _lastDistance.available ? F("true") : F("false");
   json += F(",");
   json += F("\"reading\":");
-  if (_lastDistance.available && _lastDistance.valid) {
+  if (_lastDistance.available && _lastDistance.valid && !elapsed_ms(_lastDistance.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) {
     json += _lastDistance.distance_mm;
   } else {
     json += F("null");
@@ -263,14 +263,29 @@ String HttpServer::buildSensorsJson() {
   json += F("\"unit\":\"mm\",");
   json += F("\"validity\":\"");
   if (!_lastDistance.available) json += F("unavailable");
+  else if (elapsed_ms(_lastDistance.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) json += F("stale");
   else if (!_lastDistance.valid) json += F("invalid");
-  else if ((now - _lastDistance.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) json += F("stale");
   else json += F("valid");
   json += F("\",");
-  json += F("\"sequence\":"); json += _lastDistance.sequence; json += F(",");
-  json += F("\"sampled_at_ms\":"); json += _lastDistance.sampled_at_ms; json += F(",");
-  json += F("\"age_ms\":"); json += (now - _lastDistance.sampled_at_ms); json += F(",");
-  json += F("\"range_status\":"); json += _lastDistance.range_status; json += F(",");
+  json += F("\"sequence\":");
+  if (_lastDistance.available) json += _lastDistance.sequence;
+  else json += F("null");
+  json += F(",");
+  json += F("\"sampled_at_ms\":");
+  if (_lastDistance.available) json += _lastDistance.sampled_at_ms;
+  else json += F("null");
+  json += F(",");
+  json += F("\"age_ms\":");
+  if (_lastDistance.available) json += (now - _lastDistance.sampled_at_ms);
+  else json += F("null");
+  json += F(",");
+  json += F("\"range_status\":");
+  if (_lastDistance.available && _lastDistance.range_status != 255) {
+    json += _lastDistance.range_status;
+  } else {
+    json += F("null");
+  }
+  json += F(",");
   json += F("\"error\":");
   if (_lastDistance.error.length() == 0) {
     json += F("null");
@@ -289,7 +304,7 @@ String HttpServer::buildSensorsJson() {
   json += _lastButton.available ? F("true") : F("false");
   json += F(",");
   json += F("\"reading\":");
-  if (_lastButton.available && _lastButton.valid) {
+  if (_lastButton.available && _lastButton.valid && !elapsed_ms(_lastButton.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) {
     json += _lastButton.reading;
   } else {
     json += F("null");
@@ -298,13 +313,22 @@ String HttpServer::buildSensorsJson() {
   json += F("\"unit\":\"1\",");
   json += F("\"validity\":\"");
   if (!_lastButton.available) json += F("unavailable");
+  else if (elapsed_ms(_lastButton.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) json += F("stale");
   else if (!_lastButton.valid) json += F("invalid");
-  else if ((now - _lastButton.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) json += F("stale");
   else json += F("valid");
   json += F("\",");
-  json += F("\"sequence\":"); json += _lastButton.sequence; json += F(",");
-  json += F("\"sampled_at_ms\":"); json += _lastButton.sampled_at_ms; json += F(",");
-  json += F("\"age_ms\":"); json += (now - _lastButton.sampled_at_ms); json += F(",");
+  json += F("\"sequence\":");
+  if (_lastButton.available) json += _lastButton.sequence;
+  else json += F("null");
+  json += F(",");
+  json += F("\"sampled_at_ms\":");
+  if (_lastButton.available) json += _lastButton.sampled_at_ms;
+  else json += F("null");
+  json += F(",");
+  json += F("\"age_ms\":");
+  if (_lastButton.available) json += (now - _lastButton.sampled_at_ms);
+  else json += F("null");
+  json += F(",");
   json += F("\"error\":");
   if (_lastButton.error.length() == 0) {
     json += F("null");

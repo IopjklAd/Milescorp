@@ -1,51 +1,73 @@
 /*
- * MILES_FIRMWARE — Implémentation Vl53Manager (pilote VL53L3CX réel)
+ * MILES_FIRMWARE - Cooperative VL53L3CX state machine
  *
- * Vraie séquence d'acquisition VL53L3CX via le pilote indépendant MilesVl53Pilot
- * (encapsule PWFusion_VL53L3C, bibliothèque globale NON modifiée).
- * Corrigé : défaut VL-009 (stub d'acquisition supprimé).
+ * Driver sources:
+ * PWFusion VL53L3C 1.0.0, MIT.
+ * ST VL53LX Core, BSD 3-clause option.
+ * See src/miles_vl53/LICENSE.txt.
  */
-
-/* =========================================================================
- * Licence et traçabilité du pilote embarqué
- * =========================================================================
- * Ce module utilise le pilote MilesVl53Pilot (vl53l3cx_pilot.h/.cpp), dérivé
- * de PWFusion_VL53L3C v1.0.0 (Playing With Fusion, MIT License).
- * La bibliothèque PWFusion_VL53L3C globale n'est pas modifiée.
- * Les sources de l'API ST VL53LX restent dans la bibliothèque globale.
- * Licences : MIT (PWFusion) + BSD 3-clause / ST Proprietary (VL53LX Core).
- * ========================================================================= */
 
 #include "vl53l3cx_manager.h"
 
-// ---------------------------------------------------------------------------
-// Constructeur
-// ---------------------------------------------------------------------------
-Vl53Manager::Vl53Manager()
-  : _state(VL53_STATE_UNINIT)
-  , _sequence(0)
-  , _lastMeasureMs(0)
-  , _lastErrorMs(0)
-  , _failureCount(0)
-  , _recoveryCount(0)
-  , _pilotInitialized(false)
-{
-  _lastMeas.error = VL53_ERR_NONE;
+Vl53Manager::Vl53Manager() = default;
+
+const char* Vl53Manager::errorToString(Vl53Error error) {
+  switch (error) {
+    case VL53_ERR_NONE:
+      return "";
+
+    case VL53_ERR_I2C:
+      return "i2c_error";
+
+    case VL53_ERR_INIT:
+      return "initialization_failed";
+
+    case VL53_ERR_NOT_READY:
+      return "measurement_not_ready";
+
+    case VL53_ERR_NO_TARGET:
+      return "no_valid_target";
+
+    case VL53_ERR_OUT_OF_RANGE:
+      return "distance_out_of_range";
+
+    case VL53_ERR_TIMEOUT:
+      return "measurement_timeout";
+
+    case VL53_ERR_PARTIAL_READ:
+      return "partial_read";
+
+    case VL53_ERR_SENSOR_ABSENT:
+      return "sensor_absent";
+
+    case VL53_ERR_DRIVER:
+      return "st_driver_error";
+
+    default:
+      return "unknown_sensor_error";
+  }
 }
 
-const char* Vl53Manager::errorToString(Vl53Error err) {
-  switch (err) {
-    case VL53_ERR_NONE:          return "Aucune erreur";
-    case VL53_ERR_I2C:           return "Erreur I²C";
-    case VL53_ERR_INIT:          return "Échec initialisation";
-    case VL53_ERR_NOT_READY:     return "Mesure non prête";
-    case VL53_ERR_NO_TARGET:     return "Aucune cible";
-    case VL53_ERR_OUT_OF_RANGE:  return "Hors bornes";
-    case VL53_ERR_TIMEOUT:       return "Timeout";
-    case VL53_ERR_PARTIAL_READ:  return "Lecture partielle";
-    case VL53_ERR_SENSOR_ABSENT: return "Capteur absent";
-    default:                     return "Erreur inconnue";
+void Vl53Manager::enterState(Vl53State state) {
+  _state = state;
+  _stateSinceMs = millis();
+}
+
+bool Vl53Manager::configureBus() {
+  if (!Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL)) {
+    return false;
   }
+
+  if (!Wire.setClock(VL53_I2C_FREQ)) {
+    return false;
+  }
+
+  if (Wire.setBufferSize(VL53_I2C_BUFFER_SIZE)
+      != VL53_I2C_BUFFER_SIZE) {
+    return false;
+  }
+
+  return true;
 }
 
 bool Vl53Manager::i2cProbe(uint8_t addr) {
@@ -53,278 +75,279 @@ bool Vl53Manager::i2cProbe(uint8_t addr) {
   return Wire.endTransmission() == 0;
 }
 
-Vl53Error Vl53Manager::resetSensor() {
+void Vl53Manager::beginReset() {
+  if (!_busReady) {
+    _busReady = configureBus();
+
+    if (!_busReady) {
+      fail(VL53_ERR_I2C);
+      return;
+    }
+  }
+
   pinMode(PIN_VL53_XSHUT, OUTPUT);
   digitalWrite(PIN_VL53_XSHUT, LOW);
-  delay(100);
-  digitalWrite(PIN_VL53_XSHUT, HIGH);
-  delay(100);
 
-  // Vérifier la présence après reset.
-  if (!i2cProbe(VL53_I2C_ADDR)) {
-    return VL53_ERR_SENSOR_ABSENT;
+  enterState(VL53_STATE_RESET_LOW);
+}
+
+void Vl53Manager::fail(Vl53Error error) {
+  ++_failureCount;
+
+  // No fabricated distance or successful sample.
+  // Keep the last published acquisition identity.
+  _lastMeas.available = false;
+  _lastMeas.valid = false;
+  _lastMeas.distance_mm = 0;
+  _lastMeas.range_status = VL53LX_RANGESTATUS_NONE;
+  _lastMeas.error = error;
+  _lastMeas.error_message = errorToString(error);
+
+  _hasPublished = false;
+
+  if (error == VL53_ERR_SENSOR_ABSENT) {
+    enterState(VL53_STATE_ABSENT);
+  } else {
+    enterState(VL53_STATE_ERROR);
   }
-  return VL53_ERR_NONE;
 }
 
 Vl53Error Vl53Manager::initSensor() {
-  // 1. Reset matériel (borné, ≤ 200 ms).
-  Vl53Error err = resetSensor();
-  if (err != VL53_ERR_NONE) return err;
-
-  // 2. Initialisation du pilote PWFusion (bloquante bornée : software_reset,
-  //    WaitDeviceBooted, DataInit via l'API ST). Appel unique au démarrage.
-  err = (Vl53Error)_pilot.begin(Wire);
-  if (err != VL53_ERR_NONE) return err;
-  _pilotInitialized = true;
-
-  // 3. Vérifier l'adresse I²C du capteur.
   if (!i2cProbe(VL53_I2C_ADDR)) {
     return VL53_ERR_SENSOR_ABSENT;
   }
 
-  // 4. Configurer le budget temporel (50 000 µs).
-  err = (Vl53Error)_pilot.setTimingBudget(VL53_TIMING_BUDGET);
-  if (err != VL53_ERR_NONE) return err;
+  Vl53Error error = _pilot.begin(Wire);
 
-  // 5. Configurer le mode de distance (moyen, bon compromis portée/luminosité).
-  err = (Vl53Error)_pilot.setDistanceMode(DIST_MEDIUM);
-  if (err != VL53_ERR_NONE) return err;
+  if (error != VL53_ERR_NONE) {
+    return error;
+  }
 
-  // 6. Démarrer la première mesure (via startMeasurement car c'est le premier appel).
-  err = startMeasurement();
-  if (err != VL53_ERR_NONE) return err;
+  // Configure mode before timing budget.
+  error = _pilot.setDistanceMode(DIST_MEDIUM);
 
-  _state = VL53_STATE_READY;
-  return VL53_ERR_NONE;
+  if (error != VL53_ERR_NONE) {
+    return error;
+  }
+
+  error = _pilot.setTimingBudget(VL53_TIMING_BUDGET);
+
+  if (error != VL53_ERR_NONE) {
+    return error;
+  }
+
+  // Exactly one initial start per successful initialization.
+  return _pilot.startMeasurement();
 }
 
-Vl53Error Vl53Manager::startMeasurement() {
-  if (!_pilotInitialized) {
-    return VL53_ERR_NOT_READY;
-  }
-  Vl53Error err = (Vl53Error)_pilot.startMeasurement();
-  return err;
-}
+Vl53Error Vl53Manager::readMeasurement(
+    Vl53Measurement& out) {
 
-Vl53Error Vl53Manager::readMeasurement(Vl53Measurement& out) {
-  out.available = false;
-  out.valid = false;
-  out.distance_mm = 0;
-  out.range_status = 0;
-  out.error = VL53_ERR_NONE;
-  out.error_message = "";
+  out = Vl53Measurement{};
 
-  // Vérifier la présence du capteur sur le bus.
-  if (!i2cProbe(VL53_I2C_ADDR)) {
-    out.available = false;
-    out.valid = false;
-    out.error = VL53_ERR_SENSOR_ABSENT;
-    out.error_message = "Capteur absent sur 0x29";
-    return VL53_ERR_SENSOR_ABSENT;
+  Mvl53MeasurementResult result{};
+
+  Vl53Error error =
+      _pilot.getMeasurmentData(&result);
+
+  if (error != VL53_ERR_NONE) {
+    return error;
   }
 
-  // Démarrer une nouvelle acquisition (utilise startNextMeasurement pour
-  // éviter le redemarrage d'une acquisition deja en cours — VL-009/003).
-  Vl53Error err = _pilot.startNextMeasurement();
-  if (err != VL53_ERR_NONE) {
-    out.error = err;
-    out.error_message = "Erreur démarrage prochaine acquisition";
-    return err;
-  }
-
-  // Attendre que la mesure soit prête (non bloquant — machine à états).
-  // On utilise un timed wait au lieu d'une boucle delay() qui bloque
-  // le traitement HTTP et les autres tâches.
-  unsigned long waitStart = millis();
-  bool ready = false;
-  while (elapsed_ms(waitStart, millis(), VL53_READ_TIMEOUT_MS) == false) {
-    Mvl53Error merr;
-    if (_pilot.dataIsReady(merr)) {
-      ready = true;
-      break;
-    }
-    // Yield non bloquant : laisser place au traitement HTTP / autres tasks.
-    // On ne fait pas de delay(1) qui fige le système ; on retourne
-    // rapidement vers la boucle principale pour y traiter d'autres events.
-    // Le timeout assure tout de même une fin de attente bornée.
-    // Voir la note dans update() sur le yield non bloquant.
-    // Pour l'instant, on effectue un court repos pour éviter le busy-wait.
-    // yield();  // à activer selon l'architecture ESP32
-  }
-  if (!ready) {
-    out.error = VL53_ERR_TIMEOUT;
-    out.error_message = "Timeout attente mesure VL53L3CX";
-    return VL53_ERR_TIMEOUT;
-  }
-
-  // Lire les résultats (distance + RangeStatus via le pilote).
-  Mvl53MeasurementResult mvlResult;
-  err = (Vl53Error)_pilot.getMeasurmentData(&mvlResult);
-  if (err != VL53_ERR_NONE) {
-    out.error = err;
-    out.error_message = "Erreur lecture résultats VL53L3CX";
-    return err;
-  }
-
-  if (mvlResult.numObjs == 0) {
-    out.available = true;
-    out.valid = false;
-    out.error = VL53_ERR_NO_TARGET;
-    out.error_message = "Aucune cible détectée (numObjs=0)";
-    return VL53_ERR_NO_TARGET;
-  }
-
-  out.range_status = mvlResult.rangeData[0].RangeStatus;
-  int16_t distance = mvlResult.rangeData[0].Range;
-
-  // Validation du RangeStatus (0 = mesure valide selon le pilote ST).
-  if (out.range_status != 0) {
-    out.available = true;
-    out.valid = false;
-    out.distance_mm = distance;
-    out.error = VL53_ERR_NO_TARGET;
-    out.error_message = "Pas de cible valide (RangeStatus=";
-    out.error_message += out.range_status;
-    out.error_message += ")";
-    return VL53_ERR_NO_TARGET;
-  }
-
-  // Validation des bornes numériques.
-  if (distance < VL53_DIST_MIN_MM || distance > VL53_DIST_MAX_MM) {
-    out.available = true;
-    out.valid = false;
-    out.distance_mm = 0;
-    out.error = VL53_ERR_OUT_OF_RANGE;
-    out.error_message = "Valeur hors bornes: ";
-    out.error_message += distance;
-    out.error_message += " mm";
-    return VL53_ERR_OUT_OF_RANGE;
-  }
-
-  // Mesure valide : disponibilite et validite sontSeparées.
+  // The driver returned a real acquisition.
   out.available = true;
+  out.sequence = ++_sequence;
+  out.sampled_at_ms = millis();
+
+  if (result.numObjs == 0) {
+    out.error = VL53_ERR_NO_TARGET;
+    out.error_message = "no_target";
+
+    // 255: no per-target status available.
+    return VL53_ERR_NONE;
+  }
+
+  // Retain the current first-target policy.
+  const Mvl53RangeData& target = result.rangeData[0];
+
+  out.range_status = target.RangeStatus;
+  out.distance_mm = target.Range;
+
+  // Conservative validity policy:
+  // only fully validated ST status 0 is accepted.
+  if (target.RangeStatus != VL53LX_RANGESTATUS_RANGE_VALID) {
+    out.error = VL53_ERR_NO_TARGET;
+
+    out.error_message = "invalid_range_status_";
+    out.error_message += String(
+        static_cast<unsigned int>(target.RangeStatus));
+
+    return VL53_ERR_NONE;
+  }
+
+  if (target.Range < VL53_DIST_MIN_MM ||
+      target.Range > VL53_DIST_MAX_MM) {
+
+    out.error = VL53_ERR_OUT_OF_RANGE;
+    out.error_message = errorToString(out.error);
+
+    return VL53_ERR_NONE;
+  }
+
   out.valid = true;
-  out.distance_mm = distance;
-  out.error = VL53_ERR_NONE;
-  out.error_message = "";
+
   return VL53_ERR_NONE;
+}
+
+void Vl53Manager::publishMeasurement(
+    const Vl53Measurement& measurement) {
+
+  const unsigned long now = millis();
+
+  bool changed =
+      measurement.available != _lastMeas.available ||
+      measurement.valid != _lastMeas.valid ||
+      measurement.error != _lastMeas.error ||
+      measurement.range_status != _lastMeas.range_status;
+
+  bool due = elapsed_ms(
+      _lastPublishMs, now, VL53_PERIOD_MS);
+
+  if (!_hasPublished || changed || due) {
+    _lastMeas = measurement;
+    _lastPublishMs = now;
+    _hasPublished = true;
+  }
 }
 
 void Vl53Manager::begin() {
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  Wire.setClock(VL53_I2C_FREQ);
-  Wire.setBufferSize(VL53_I2C_BUFFER_SIZE);
-
-  _state = VL53_STATE_INITING;
-  _lastMeasureMs = 0;
-  _pilotInitialized = false;
-
-  Vl53Error err = initSensor();
-  if (err != VL53_ERR_NONE) {
-    _state = VL53_STATE_ERROR;
-    _failureCount++;
-    _lastErrorMs = millis();
-    _lastMeas.available = false;
-    _lastMeas.valid = false;
-    _lastMeas.error = err;
-    _lastMeas.error_message = errorToString(err);
+  if (_state != VL53_STATE_UNINIT) {
     return;
   }
 
-  _lastMeasureMs = millis();
+  _lastMeas = Vl53Measurement{};
+  _lastMeas.error = VL53_ERR_NOT_READY;
+  _lastMeas.error_message = "initializing";
+
+  beginReset();
 }
 
 void Vl53Manager::update() {
-  unsigned long now = millis();
+  const unsigned long now = millis();
 
-  // Machine à états.
   switch (_state) {
     case VL53_STATE_UNINIT:
-      // Ne rien faire, begin() doit être appelé.
-      break;
+      return;
 
-    case VL53_STATE_INITING:
-      // L'initialisation est faite dans begin().
-      _state = VL53_STATE_READY;
-      break;
+    case VL53_STATE_RESET_LOW:
+      if (elapsed_ms(
+          _stateSinceMs, now, RESET_DELAY_MS)) {
+
+        digitalWrite(PIN_VL53_XSHUT, HIGH);
+        enterState(VL53_STATE_RESET_HIGH);
+      }
+      return;
+
+    case VL53_STATE_RESET_HIGH:
+      if (elapsed_ms(
+          _stateSinceMs, now, RESET_DELAY_MS)) {
+
+        enterState(VL53_STATE_INITING);
+      }
+      return;
+
+    case VL53_STATE_INITING: {
+      // ST initialization is synchronous.
+      Vl53Error error = initSensor();
+
+      if (error != VL53_ERR_NONE) {
+        fail(error);
+        return;
+      }
+
+      _acquisitionStartMs = millis();
+      enterState(VL53_STATE_READY);
+
+      return;
+    }
 
     case VL53_STATE_READY: {
-      // Déclencher une acquisition si le délai d'intervalle est écoulé.
-      if (elapsed_ms(_lastMeasureMs, now, VL53_PERIOD_MS)) {
-        Vl53Measurement meas;
-        meas.sequence = _sequence + 1;
-        meas.sampled_at_ms = now;
+      // One readiness check per loop iteration.
+      Mvl53Error pollError = MVL53_ERR_NONE;
+      bool ready = _pilot.dataIsReady(pollError);
 
-        // Lire la mesure (démarre acquisition, attend prète, retourne résultats).
-        // readMeasurement() utilise startNextMeasurement() interne et une
-        // attente non bloquante (pas de delay() figé dans la boucle).
-        Vl53Error err = readMeasurement(meas);
+      if (pollError != MVL53_ERR_NONE) {
+        if (pollError == MVL53_ERR_I2C &&
+            !i2cProbe(VL53_I2C_ADDR)) {
 
-        if (err == VL53_ERR_NONE) {
-          _lastMeas = meas;
-          _sequence = meas.sequence;
-          _lastMeasureMs = now;
-        } else if (err == VL53_ERR_SENSOR_ABSENT) {
-          _state = VL53_STATE_ABSENT;
-          _failureCount++;
-          _lastErrorMs = now;
-          _lastMeas.available = false;
-          _lastMeas.valid = false;
-          _lastMeas.error = err;
-          _lastMeas.error_message = errorToString(err);
+          fail(VL53_ERR_SENSOR_ABSENT);
         } else {
-          _failureCount++;
-          _lastErrorMs = now;
-          _lastMeas.available = false;
-          _lastMeas.valid = false;
-          _lastMeas.error = err;
-          _lastMeas.error_message = errorToString(err);
-          // Re-tenter après un court délai (non bloquant) :
-          // on mémorise la prochaine tentative au prochain intervalle.
-          _lastMeasureMs = now;
+          fail(pollError);
         }
+
+        return;
       }
-      break;
+
+      if (!ready) {
+        if (elapsed_ms(
+            _acquisitionStartMs,
+            millis(),
+            VL53_READ_TIMEOUT_MS)) {
+
+          fail(VL53_ERR_TIMEOUT);
+        }
+
+        return;
+      }
+
+      Vl53Measurement measurement;
+
+      Vl53Error error = readMeasurement(measurement);
+
+      if (error != VL53_ERR_NONE) {
+        fail(error);
+        return;
+      }
+
+      // Invalid targets remain real acquisitions.
+      publishMeasurement(measurement);
+
+      // Read before clearing the interrupt.
+      enterState(VL53_STATE_REARM);
+
+      return;
+    }
+
+    case VL53_STATE_REARM: {
+      Vl53Error error = _pilot.startNextMeasurement();
+
+      if (error != VL53_ERR_NONE) {
+        fail(error);
+        return;
+      }
+
+      _acquisitionStartMs = millis();
+      enterState(VL53_STATE_READY);
+
+      return;
     }
 
     case VL53_STATE_ERROR:
-      // Tentative de récupération après un délai (borné, non bloquant).
-      if (elapsed_ms(_lastErrorMs, now, 5000UL)) { // 5 secondes entre tentatives
-        _recoveryCount++;
-        Vl53Error err = initSensor();
-        if (err == VL53_ERR_NONE) {
-          _state = VL53_STATE_READY;
-          err = startMeasurement();
-          if (err == VL53_ERR_NONE) {
-            _lastMeasureMs = now;
-          }
-        }
+      if (elapsed_ms(
+          _stateSinceMs, now, ERROR_RETRY_MS)) {
+
+        ++_recoveryCount;
+        beginReset();
       }
-      break;
+      return;
 
     case VL53_STATE_ABSENT:
-      // Vérifier périodiquement si le capteur est réapparu.
-      if (elapsed_ms(_lastErrorMs, now, 10000UL)) { // 10 secondes
-        _recoveryCount++;
-        if (checkPresence()) {
-          _state = VL53_STATE_INITING;
-          Vl53Error err = initSensor();
-          if (err == VL53_ERR_NONE) {
-            _state = VL53_STATE_READY;
-            err = startMeasurement();
-            if (err == VL53_ERR_NONE) {
-              _lastMeasureMs = now;
-            }
-          }
-        } else {
-          _lastErrorMs = now;
-        }
-      }
-      break;
-  }
-}
+      if (elapsed_ms(
+          _stateSinceMs, now, ABSENT_RETRY_MS)) {
 
-bool Vl53Manager::checkPresence() {
-  return i2cProbe(VL53_I2C_ADDR);
+        ++_recoveryCount;
+        beginReset();
+      }
+      return;
+  }
 }

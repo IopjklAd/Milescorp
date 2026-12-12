@@ -20,7 +20,7 @@ struct DistanceReading {
   int16_t  distance_mm = 0;    // Distance en mm (0 si invalide)
   uint32_t sequence  = 0;      // Numéro de séquence
   unsigned long sampled_at_ms = 0; // Horodatage de l'acquisition (millis())
-  uint8_t  range_status = 0;   // RangeStatus du pilote ST (0 = valide)
+  uint8_t range_status = 255; // No target status available
   String   error;              // Message d'erreur si indisponible
 };
 

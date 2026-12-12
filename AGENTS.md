@@ -4,7 +4,7 @@ Règles permanentes applicables à tous les agents OpenCode travaillant sur le p
 
 ## 1. Identifiants des agents
 
-- `Agent A` : PC principal, utilisateur git `DripMind` (`sellisphere@hotmail.com`). Responsable initial de la structure de coordination.
+- `Agent A` : PC principal, utilisateur git `DripMind`. Responsable initial de la structure de coordination.
 - `Agent B` : second PC, développeur indépendant. Responsable de la revue indépendante, des vérifications et des tests documentés.
 
 Chaque agent doit s'identifier dans chaque modification de document de coordination (champ `author` / `modifié-par`).
@@ -81,3 +81,15 @@ Chaque agent doit s'identifier dans chaque modification de document de coordinat
 | Revue et vérification | Agent B | revue indépendante de l'organisation, vérification des consignes, tests et contrôles documentés, détection des oublis et ambiguïtés |
 
 Cette répartition est modifiable explicitement dans `docs/coordination/TASKS.md`.
+
+## 11. Développement, qualification et publication GitHub
+
+GitHub est la source de référence du projet. Les missions qui autorisent une publication suivent les règles ci-dessous.
+
+1. Vérifier la branche active, le HEAD, l’index, le worktree et la référence distante avant de modifier des fichiers. Travailler sur la branche et dans le périmètre explicitement autorisés.
+2. Examiner les changements locaux et distants. Préserver les travaux de Stan et des autres contributeurs. En cas de divergence ou de conflit, traiter le point concerné sans écraser un changement existant.
+3. Vérifier le diff et exécuter les tests adaptés avant la publication. Actualiser le statut de développement et les rapports de qualification avec les résultats réellement observés et leurs limites.
+4. Contrôler les fichiers préparés pour le commit. Les secrets, identifiants, configurations Wi-Fi privées, données personnelles et bases réelles restent hors des livrables publics. Publier uniquement les preuves utiles expurgées. Signaler les secrets historiques sans afficher leur valeur.
+5. Pour chaque mission validée qui autorise la publication, créer un commit explicite et effectuer un push ordinaire vers la branche distante autorisée. Un push forcé, une réécriture de l’historique ou un merge vers main sans autorisation sont interdits.
+6. Confirmer le SHA distant après le push. Une mission avec publication reste ouverte tant que le SHA distant n’a pas été vérifié et rapproché du SHA local.
+7. À la clôture, fournir le nom de la branche, le SHA publié, le lien du commit et des liens directs vers les rapports consultables sur GitHub.

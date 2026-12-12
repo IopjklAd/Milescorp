@@ -1,0 +1,76 @@
+#include "PWFusion_VL53L3C.h"
+#include <iostream>
+uint32_t fakeTime=0;
+TwoWire Wire;
+int passed=0, failed=0;
+VL53LX_Error VL53LX_ReadMulti(VL53LX_Dev_t*,uint16_t,uint8_t*,uint32_t);
+VL53LX_Error VL53LX_WriteMulti(VL53LX_Dev_t*,uint16_t,uint8_t*,uint32_t);
+VL53LX_Error VL53LX_RdByte(VL53LX_Dev_t*,uint16_t,uint8_t*);
+VL53LX_Error VL53LX_RdWord(VL53LX_Dev_t*,uint16_t,uint16_t*);
+VL53LX_Error VL53LX_RdDWord(VL53LX_Dev_t*,uint16_t,uint32_t*);
+void check(bool ok,const char* name) {
+ std::cout << name << ": " << (ok?"PASS":"FAIL") << std::endl;
+ if(ok) ++passed; else ++failed;
+}
+int main() {
+ VL53L3C driver{};
+ VL53LX_Dev_t dev{};
+ dev.pParent=&driver;
+ uint8_t data[4]={1,2,3,4};
+ check(driver.beginChecked(Wire)==0,"01 Initialization");
+ check(!driver.write(0x1234,data,4),"02 Write success");
+ check(Wire.address==0x29,"03 I2C address");
+ check(Wire.tx.size()==6 && Wire.tx[0]==0x12 && Wire.tx[1]==0x34,"04 Register byte order");
+ check(Wire.tx[2]==1 && Wire.tx[5]==4,"05 Write payload");
+ Wire.status=2;
+ check(driver.write(0x1234,data,4),"06 Write NACK");
+ Wire.status=0; Wire.shortWrite=true;
+ check(driver.write(0x1234,data,4),"07 Short write detected");
+ Wire.shortWrite=false;
+ check(driver.write(0x1234,nullptr,4),"08 Null write rejected");
+ check(driver.write(0x1234,data,255),"09 Oversized write rejected");
+ Wire.rx={10,20,30,40}; Wire.reported=4;
+ check(!driver.read(0x1234,data,4),"10 Read success");
+ check(!Wire.stop,"11 Repeated start requested");
+ check(data[0]==10 && data[3]==40,"12 Read payload");
+ Wire.rx={99,98}; Wire.reported=2;
+ check(driver.read(0x1234,data,4),"13 Short read detected");
+ check(data[0]==10 && data[3]==40,"14 Short read preserves buffer");
+ Wire.reported=4;
+ check(driver.read(0x1234,data,4),"15 Unexpected EOF detected");
+ check(data[0]==10 && data[3]==40,"16 EOF preserves buffer");
+ check(driver.read(0x1234,nullptr,4),"17 Null read rejected");
+ check(driver.read(0x1234,data,257),"18 Oversized read rejected");
+ check(VL53LX_ReadMulti(nullptr,0,data,4)==-13,"19 Null ST device");
+ check(VL53LX_ReadMulti(&dev,0,data,4)==-13,"20 ST read error mapping");
+ Wire.status=2;
+ check(VL53LX_WriteMulti(&dev,0,data,4)==-13,"21 ST write error mapping");
+ uint8_t b=0xAA;
+ uint16_t w=0xABCD;
+ uint32_t d=0x12345678;
+ check(VL53LX_RdByte(&dev,0,&b)==-13 && b==0xAA,"22 Failed byte preserves value");
+ check(VL53LX_RdWord(&dev,0,&w)==-13 && w==0xABCD,"23 Failed word preserves value");
+ check(VL53LX_RdDWord(&dev,0,&d)==-13 && d==0x12345678,"24 Failed dword preserves value");
+ int txBefore=Wire.transmissions;
+ int rxBefore=Wire.requests;
+ check(VL53LX_RdByte(&dev,0,nullptr)==VL53LX_ERROR_INVALID_PARAMS,"25 Null byte");
+ check(VL53LX_RdWord(&dev,0,nullptr)==VL53LX_ERROR_INVALID_PARAMS,"26 Null word");
+ check(VL53LX_RdDWord(&dev,0,nullptr)==VL53LX_ERROR_INVALID_PARAMS,"27 Null dword");
+ check(Wire.transmissions==txBefore && Wire.requests==rxBefore,"28 Null pointers cause no I2C calls");
+ Wire.status=0;
+ Wire.rx={0x42}; Wire.reported=1;
+ check(VL53LX_RdByte(&dev,0,&b)==0 && b==0x42,"29 Successful byte");
+ Wire.rx={0x12,0x34}; Wire.reported=2;
+ check(VL53LX_RdWord(&dev,0,&w)==0 && w==0x1234,"30 Successful word");
+ Wire.rx={0x12,0x34,0x56,0x78}; Wire.reported=4;
+ check(VL53LX_RdDWord(&dev,0,&d)==0 && d==0x12345678,"31 Successful dword");
+ Wire.rx={0x99}; Wire.reported=1;
+ check(VL53LX_RdWord(&dev,0,&w)==-13 && w==0x1234,"32 Partial word preserves data");
+ Wire.rx={0x99,0x88}; Wire.reported=4;
+ check(VL53LX_RdDWord(&dev,0,&d)==-13 && d==0x12345678,"33 Dword EOF preserves data");
+ VL53LX_Dev_t noParent{};
+ check(VL53LX_RdByte(&noParent,0,&b)==-13 && b==0x42,"34 Missing parent preserves data");
+ std::cout << "PASSED: " << passed << std::endl;
+ std::cout << "FAILED: " << failed << std::endl;
+ return failed?1:0;
+}

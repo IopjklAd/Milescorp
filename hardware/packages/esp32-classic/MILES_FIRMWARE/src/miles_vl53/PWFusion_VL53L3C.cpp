@@ -46,18 +46,33 @@
 // function will block until the VL53L3C completes its boot sequence.  
 void VL53L3C::begin(TwoWire &i2cPort)
 {
+  (void)beginChecked(i2cPort);
+}
+
+VL53LX_Error VL53L3C::beginChecked(TwoWire &i2cPort)
+{
+  dev = VL53LX_Dev_t{};
   dev.pParent = this;
   _i2cPort = &i2cPort;
-  
-  (void)VL53LX_software_reset(&dev);
-  (void)VL53LX_WaitDeviceBooted(&dev);
-  (void)VL53LX_DataInit(&dev);
+
+  VL53LX_Error status = VL53LX_software_reset(&dev);
+  if (status == VL53LX_ERROR_NONE)
+    status = VL53LX_WaitDeviceBooted(&dev);
+  if (status == VL53LX_ERROR_NONE)
+    status = VL53LX_DataInit(&dev);
+
+  if (status != VL53LX_ERROR_NONE)
+    _i2cPort = nullptr;
+  return status;
 }
 
 
 // Instruct VL53L3C to begin capture distance measurments
 VL53LX_Error VL53L3C::startMeasurement()
 {
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_StartMeasurement(&dev);
 }
 
@@ -66,6 +81,9 @@ VL53LX_Error VL53L3C::startMeasurement()
 // low power comsumption state.
 VL53LX_Error VL53L3C::stopMeasurement()
 {
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_StopMeasurement(&dev);
 }
 
@@ -74,16 +92,35 @@ VL53LX_Error VL53L3C::stopMeasurement()
 // read
 bool VL53L3C::dataIsReady()
 {
-  uint8_t ready = false;
-  (void)VL53LX_GetMeasurementDataReady(&dev, &ready);
+  bool ready = false;
+  return dataIsReadyChecked(ready) == VL53LX_ERROR_NONE
+      && ready;
+}
 
-  return (ready != 0);
+VL53LX_Error VL53L3C::dataIsReadyChecked(bool &ready)
+{
+  ready = false;
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
+  uint8_t rawReady = 0;
+
+  VL53LX_Error status =
+      VL53LX_GetMeasurementDataReady(&dev, &rawReady);
+
+  if (status == VL53LX_ERROR_NONE)
+    ready = rawReady != 0;
+
+  return status;
 }
 
 
 // Instruct the VL53L3C to begine a new distance measurment
 VL53LX_Error VL53L3C::startNextMeasurement()
 {
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_ClearInterruptAndStartMeasurement(&dev);
 }
 
@@ -91,21 +128,29 @@ VL53LX_Error VL53L3C::startNextMeasurement()
 // Return the measured distance(s) from the VL53L3C sensor
 VL53LX_Error VL53L3C::getMeasurmentData(MeasurmentResult *pResult)
 {
-  VL53LX_MultiRangingData_t rangingData;
+  VL53LX_MultiRangingData_t rangingData{};
   VL53LX_Error status = VL53LX_ERROR_INVALID_PARAMS;
 
   if (pResult != NULL)
   {
     pResult->numObjs = 0;
+    if (!_i2cPort)
+      return VL53LX_ERROR_CONTROL_INTERFACE;
+
     status = VL53LX_GetMultiRangingData(&dev, &rangingData);
 
     if (status == VL53LX_ERROR_NONE)
     {
+      if (rangingData.NumberOfObjectsFound > VL53LX_MAX_RANGE_RESULTS)
+        return VL53LX_ERROR_INVALID_PARAMS;
+
       pResult->numObjs = rangingData.NumberOfObjectsFound;
-      for(int i=0; i<VL53LX_MAX_RANGE_RESULTS; i++)
+      for (uint8_t i = 0; i < pResult->numObjs; ++i)
       {
         pResult->rangeData[i].AmbientRate = (float)rangingData.RangeData[i].AmbientRateRtnMegaCps / 65536.0;
         pResult->rangeData[i].Range       = rangingData.RangeData[i].RangeMilliMeter;
+        pResult->rangeData[i].RangeStatus =
+            rangingData.RangeData[i].RangeStatus;
         pResult->rangeData[i].RangeMax    = rangingData.RangeData[i].RangeMaxMilliMeter;
         pResult->rangeData[i].RangeMin    = rangingData.RangeData[i].RangeMinMilliMeter;
         pResult->rangeData[i].Sigma       = (float)rangingData.RangeData[i].SigmaMilliMeter / 65536.0;
@@ -128,6 +173,9 @@ VL53LX_Error VL53L3C::setDistanceMode(DistMode mode)
   internalMode = (mode == DIST_SHORT) ? VL53LX_DISTANCEMODE_SHORT :
                     (mode == DIST_MEDIUM) ? VL53LX_DISTANCEMODE_MEDIUM : VL53LX_DISTANCEMODE_LONG;
 
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_SetDistanceMode(&dev, internalMode);
 }
 
@@ -136,6 +184,9 @@ VL53LX_Error VL53L3C::setDistanceMode(DistMode mode)
 // more accurate measurements.
 VL53LX_Error VL53L3C::setTimingBudget(uint32_t timeUs)
 {
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_SetMeasurementTimingBudgetMicroSeconds(&dev, timeUs);
 }
 
@@ -143,6 +194,9 @@ VL53LX_Error VL53L3C::setTimingBudget(uint32_t timeUs)
 // See VL53L3C C API documentation for more information
 VL53LX_Error VL53L3C::setTuningParameter(uint16_t paramId, int32_t value)
 {
+  if (!_i2cPort)
+    return VL53LX_ERROR_CONTROL_INTERFACE;
+
   return VL53LX_SetTuningParameter(&dev, paramId, value);
 }
 

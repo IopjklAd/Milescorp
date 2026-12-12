@@ -1,0 +1,53 @@
+import json
+import sys
+from pathlib import Path
+
+
+def reject_constant(token):
+    raise ValueError(f"non-standard JSON constant: {token}")
+
+
+runs = {}
+for row in Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
+    name, status, resets, measurements, body = row.split("\t", 4)
+    if name in runs:
+        raise ValueError(f"duplicate response: {name}")
+    runs[name] = (int(status), int(resets), int(measurements),
+                  json.loads(body, parse_constant=reject_constant)["sensors"])
+
+passed = failed = 0
+
+
+def check(ok, name):
+    global passed, failed
+    print(f"{'PASS' if ok else 'FAIL'} {name}")
+    passed += bool(ok)
+    failed += not ok
+
+
+def distance(name):
+    return runs[name][3][0]
+
+
+def button(name):
+    return runs[name][3][1]
+
+
+check(len(runs) == 11 and all(row[0] == 200 for row in runs.values()), "all sketch requests served")
+check(all(sensor["validity"] == "unavailable" for sensor in runs["startup"][3]), "startup cache")
+check(button("button_first")["reading"] == 0 and button("button_first")["sequence"] == 1, "first released publication")
+check(distance("distance_first")["reading"] == 315 and distance("distance_first")["range_status"] == 0
+      and runs["distance_first"][1:3] == (1, 1), "real sketch valid distance path")
+check(distance("lost")["validity"] == "unavailable" and distance("lost")["reading"] is None
+      and distance("lost")["sequence"] is None and distance("lost")["error"] is not None, "I2C loss reaches HTTP cache")
+check(button("button_cached")["sequence"] == 1 and button("button_cached")["sampled_at_ms"] == 50, "button cache held before period")
+check(button("button_periodic")["sequence"] == 2 and button("button_periodic")["sampled_at_ms"] == 2050, "periodic button update")
+check(button("button_debouncing")["reading"] == 0 and button("button_debouncing")["sequence"] == 2, "button stays stable before debounce")
+check(button("button_pressed")["reading"] == 1 and button("button_pressed")["sequence"] == 3, "button changes at debounce")
+check(distance("before_retry")["validity"] == "unavailable" and runs["before_retry"][1:3] == (1, 1), "restored bus still respects retry interval")
+check(distance("retry_reset")["validity"] == "unavailable" and runs["retry_reset"][1:3] == (1, 1), "retry has a separate reset state")
+check(distance("recovered")["reading"] == 486 and distance("recovered")["validity"] == "valid"
+      and distance("recovered")["sequence"] > distance("distance_first")["sequence"]
+      and runs["recovered"][1:3] == (2, 2), "fresh distance after recovery")
+print(f"PASSED: {passed}\nFAILED: {failed}")
+sys.exit(bool(failed))

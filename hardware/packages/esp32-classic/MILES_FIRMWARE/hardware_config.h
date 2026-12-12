@@ -64,6 +64,7 @@ static const uint32_t SENSOR_STALE_THRESHOLD_MS = 5000;
 // Bouton
 // ---------------------------------------------------------------------------
 static const uint32_t BUTTON_DEBOUNCE_MS = 50;
+static const uint32_t BUTTON_PERIOD_MS = 2000UL;
 
 // ---------------------------------------------------------------------------
 // Émetteur IR

@@ -150,11 +150,16 @@ VL53LX_Error VL53LX_RdByte(
 	uint16_t      index,
 	uint8_t      *pdata)
 {
+        if (!pdata)
+          return VL53LX_ERROR_INVALID_PARAMS;
+
 	VL53LX_Error status         = VL53LX_ERROR_NONE;
 	uint8_t  buffer[1] = {0};
 
 	status = VL53LX_ReadMulti(pdev, index, buffer, 1);
 
+	if (status != VL53LX_ERROR_NONE)
+	  return status;
 	*pdata = buffer[0];
 
 	return status;
@@ -166,6 +171,9 @@ VL53LX_Error VL53LX_RdWord(
 	uint16_t      index,
 	uint16_t     *pdata)
 {
+        if (!pdata)
+          return VL53LX_ERROR_INVALID_PARAMS;
+
 	VL53LX_Error status         = VL53LX_ERROR_NONE;
 	uint8_t  buffer[2]  = {0,0};
 
@@ -175,6 +183,8 @@ VL53LX_Error VL53LX_RdWord(
 					buffer,
 					VL53LX_BYTES_PER_WORD);
 
+	if (status != VL53LX_ERROR_NONE)
+	  return status;
 	*pdata = (uint16_t)(((uint16_t)(buffer[0])<<8) + (uint16_t)buffer[1]);
 
 	return status;
@@ -186,6 +196,9 @@ VL53LX_Error VL53LX_RdDWord(
 	uint16_t      index,
 	uint32_t     *pdata)
 {
+        if (!pdata)
+          return VL53LX_ERROR_INVALID_PARAMS;
+
 	VL53LX_Error status = VL53LX_ERROR_NONE;
 	uint8_t  buffer[4] = {0,0,0,0};
 
@@ -195,6 +208,8 @@ VL53LX_Error VL53LX_RdDWord(
 					buffer,
 					VL53LX_BYTES_PER_DWORD);
 
+	if (status != VL53LX_ERROR_NONE)
+	  return status;
 	*pdata = ((uint32_t)buffer[0]<<24) + ((uint32_t)buffer[1]<<16) + ((uint32_t)buffer[2]<<8) + (uint32_t)buffer[3];
 
 	return status;
@@ -207,7 +222,9 @@ VL53LX_Error VL53LX_WaitUs(
 	int32_t       wait_us)
 {
 	VL53LX_Error status         = VL53LX_ERROR_NONE;
-  delayMicroseconds(wait_us);
+  if (wait_us < 0)
+    return VL53LX_ERROR_INVALID_PARAMS;
+  delayMicroseconds(uint32_t(wait_us));
 
 	return status;
 }
@@ -217,7 +234,9 @@ VL53LX_Error VL53LX_WaitMs(
 	VL53LX_Dev_t *pdev,
 	int32_t       wait_ms)
 {
-  delay(wait_ms);
+  if (wait_ms < 0)
+    return VL53LX_ERROR_INVALID_PARAMS;
+  delay(uint32_t(wait_ms));
 	return VL53LX_ERROR_NONE;
 }
 
@@ -225,6 +244,9 @@ VL53LX_Error VL53LX_WaitMs(
 
 VL53LX_Error VL53LX_GetTimerFrequency(int32_t *ptimer_freq_hz)
 {
+	if (!ptimer_freq_hz)
+		return VL53LX_ERROR_INVALID_PARAMS;
+
 	*ptimer_freq_hz = 1000000;
 
 	//trace_print(VL53LX_TRACE_LEVEL_INFO, "VL53LX_GetTimerFrequency: Freq : %dHz\n", *ptimer_freq_hz);
@@ -234,6 +256,9 @@ VL53LX_Error VL53LX_GetTimerFrequency(int32_t *ptimer_freq_hz)
 
 VL53LX_Error VL53LX_GetTimerValue(int32_t *ptimer_count)
 {
+	if (!ptimer_count)
+		return VL53LX_ERROR_INVALID_PARAMS;
+
 	*ptimer_count = static_cast<int32_t>(micros());
 
 	//trace_print(VL53LX_TRACE_LEVEL_INFO, "VL53LX_GetTimerValue: Freq : %dHz\n", *ptimer_count);

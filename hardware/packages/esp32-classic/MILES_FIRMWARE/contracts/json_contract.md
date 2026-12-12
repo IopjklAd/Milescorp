@@ -1,94 +1,62 @@
-# MILES_FIRMWARE — Contrat JSON des capteurs (version 1.0)
+# MILES_FIRMWARE - Sensor JSON contract 1.0
 
-## Endpoint
-`GET /api/sensors`
+Development contract - not hardware qualified.
 
-## Format de réponse
+Endpoint: GET /api/sensors
 
-```json
-{
-  "schema_version": "1.0",
-  "firmware": "MILES_FIRMWARE 0.1.0-dev.1",
-  "device_id": "esp32_example",
-  "boot_id": "example_boot",
-  "uptime_ms": 125000,
-  "sensors": [
-    {
-      "id": "distance_01",
-      "type": "distance",
-      "online": true,
-      "reading": 425,
-      "unit": "mm",
-      "validity": "valid",
-      "sequence": 62,
-      "sampled_at_ms": 124000,
-      "age_ms": 1000,
-      "error": null
-    },
-    {
-      "id": "button_01",
-      "type": "binary",
-      "online": true,
-      "reading": 0,
-      "unit": "1",
-      "validity": "valid",
-      "sequence": 251,
-      "sampled_at_ms": 124950,
-      "age_ms": 50,
-      "error": null
-    }
-  ]
-}
-```
+## Root fields
 
-## Champs racine
+| Field | Type | Meaning |
+|---|---|---|
+| schema_version | string | Contract version 1.0 |
+| firmware | string | Firmware name and version |
+| device_id | string | Device MAC identifier |
+| boot_id | string | Random identifier stable within boot |
+| uptime_ms | integer | Device milliseconds modulo 2^32 |
+| sensors | array | Sensor records |
 
-| Champ | Type | Description |
-|-------|------|-------------|
-| `schema_version` | string | Version du contrat ("1.0") |
-| `firmware` | string | Nom et version du firmware |
-| `device_id` | string | Identifiant stable de l'appareil (adresse MAC) |
-| `boot_id` | string | Identifiant distinct à chaque démarrage |
-| `uptime_ms` | integer | Temps de fonctionnement en millisecondes |
-| `sensors` | array | Liste des capteurs |
+## Sensor fields
 
-## Champs par capteur
+| Field | Type | Meaning |
+|---|---|---|
+| id | string | distance_01 or button_01 |
+| type | string | distance or binary |
+| online | boolean | Cache availability |
+| reading | number or null | Fresh valid reading |
+| unit | string | mm or 1 |
+| validity | string | valid, invalid, stale, unavailable |
+| sequence | integer or null | Published acquisition identifier |
+| sampled_at_ms | integer or null | Device acquisition time |
+| age_ms | integer or null | Age at serialization |
+| range_status | integer or null | Native ST status, distance only |
+| error | string or null | Local diagnostic |
 
-| Champ | Type | Description |
-|-------|------|-------------|
-| `id` | string | Identifiant du capteur (ex: "distance_01", "button_01") |
-| `type` | string | Type de capteur ("distance", "binary") |
-| `online` | boolean | Le capteur est-il en ligne |
-| `reading` | number\|null | Valeur de la mesure (null si invalide/indisponible) |
-| `unit` | string | Unité de mesure ("mm", "1", "°C", etc.) |
-| `validity` | string | Validité (voir ci-dessous) |
-| `sequence` | integer | Numéro de séquence stable |
-| `sampled_at_ms` | integer | Horodatage de l'acquisition (millis()) |
-| `age_ms` | integer | Âge de la mesure en millisecondes |
-| `error` | string\|null | Message d'erreur (null si pas d'erreur) |
+## Validity precedence
 
-## Validités possibles
+1. unavailable: no available acquisition.
+2. stale: acquisition age >= 5000 ms.
+3. invalid: fresh but invalid acquisition.
+4. valid: fresh and valid acquisition.
 
-| Valeur | Signification |
-|--------|---------------|
-| `valid` | Mesure valide, dans les bornes |
-| `invalid` | Mesure disponible mais invalide (hors bornes, statut erreur) |
-| `unavailable` | Capteur indisponible (pas de mesure depuis le dernier cycle) |
-| `stale` | Mesure périmée (trop ancienne) |
-| `disconnected` | Capteur déconnecté |
+## Rules
 
-## Règles
-
-- **Identité stable de l'appareil** : `device_id` basé sur l'adresse MAC
-- **Identifiant de démarrage distinct** : `boot_id` unique à chaque démarrage
-- **Séquences stables** : `sequence` incrémenté pour chaque acquisition identique
-- **Temps monotone robuste** : `uptime_ms` et `sampled_at_ms` basés sur `millis()` (gère le débordement)
-- **Valeurs nulles gérées** : `reading` et `error` peuvent être `null`
-- **Aucun horodatage UTC inventé** : seuls les temps relatifs (millis()) sont utilisés
-- **Aucun NaN ni Infinity** dans le JSON
-- **Aucun renouvellement artificiel de fraîcheur** lors des requêtes HTTP : `age_ms` est calculé au moment de la réponse, pas modifié par la requête
-- **Contrat versionné** : `schema_version` permet l'évolution future
-
-## Provenance
-
-La provenance réelle sera attribuée ultérieurement par le fournisseur Python (MILES_API) après validation physique. Dans cette version du firmware, toutes les données sont marquées avec leur validité locale (`valid`/`invalid`/`unavailable`) sans prétendre à une provenance physique vérifiée.
+- Invalid, stale and unavailable readings are null.
+- Unavailable records have null sequence and timestamps.
+- Invalid acquisitions retain their acquisition identity.
+- HTTP requests do not refresh acquisition timestamps.
+- No UTC timestamps are fabricated.
+- Device times use unsigned 32-bit modular arithmetic.
+- Device times wrap after approximately 49.7 days.
+- Sequence counters are unsigned 32-bit values.
+- Published distance sequence gaps are normal.
+- Distance uses the first returned target.
+- Only ST RangeStatus 0 is accepted as valid.
+- RangeStatus 255 is serialized as null.
+- Nominal publication interval: 2000 ms.
+- Button requires 50 ms of stable input.
+- Button publishes initially, on stable transitions and periodically.
+- A released button cannot be distinguished from an unplugged button.
+- Online does not establish physical presence.
+- Boot identifiers are probabilistically unique.
+- NaN and Infinity are not accepted.
+- Physical provenance is not yet qualified.

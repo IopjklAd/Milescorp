@@ -4,7 +4,7 @@
  *
  * Ce fichier est une copie indépendante et corrigée du pilote VL53L3C de Playing With Fusion,
  * adaptée au firmware MILES_FIRMWARE pour ESP32 classique. La bibliothèque originale
- * PWFusion_VL53L3C (C:\Users\iopjk\Documents\Arduino\libraries\PWFusion_VL53L3C) n'est PAS
+ * PWFusion_VL53L3C n'est PAS
  * modifiée. Ce pilote l'encapsule et ajoute l'exposition du RangeStatus (registre 0x0089).
  *
  * Licences conservées :
@@ -55,7 +55,8 @@ enum Mvl53Error {
   MVL53_ERR_OUT_OF_RANGE  = 5,   // Valeur hors bornes
   MVL53_ERR_TIMEOUT       = 6,   // Délai d'attente dépassé
   MVL53_ERR_PARTIAL_READ  = 7,   // Lecture partielle (nombre d'octets incorrect)
-  MVL53_ERR_SENSOR_ABSENT = 8    // Capteur absent sur le bus I²C
+  MVL53_ERR_SENSOR_ABSENT = 8,
+  MVL53_ERR_DRIVER        = 9
 };
 
 // ---------------------------------------------------------------------------
@@ -104,7 +105,7 @@ public:
   Mvl53Error getMeasurmentData(Mvl53MeasurementResult *pResult);
 
   // Lit le RangeStatus du registre 0x0089 (VL53LX_RESULT__RANGE_STATUS).
-  Mvl53Error getRangeStatus(uint8_t &outStatus);
+
 
   // Configure le mode de distance (court/moyen/long).
   Mvl53Error setDistanceMode(DistMode mode);
@@ -128,4 +129,4 @@ private:
 };
 
 #endif // MILES_VL53L3CX_PILOT_H
-
+

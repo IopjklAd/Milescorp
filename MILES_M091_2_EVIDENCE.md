@@ -21,7 +21,7 @@ Collecteur Python · 12/12 tests synthétiques. Build privé · code 0, image de
 - Avant écriture, le firmware M091.1 joignable a annoncé le même ESP32-D0WD-V3, code de révision 301, et deux Content-Type sur /api/status.
 - Intégrité de l’image privée avant transfert · SHA-256 local vérifié sur l’image applicative de 1084672 octets.
 - Même ESP32-D0WD-V3 révision 3.1 et flash de 4 Mo identifiés sur COM6 après passage manuel en mode BOOT. Identifiant matériel comparé localement.
-- Écriture limitée à la partition applicative à partir de 0x10000, à 38 400 bauds. Les 12 premiers blocs de 24 Kio ont été acceptés, soit 294 912 octets. Le bloc 0x58000 reste à contrôler.
+- Écriture limitée à la partition applicative à partir de 0x10000, à 38 400 bauds. Les 21 premiers blocs de 24 Kio ont été acceptés, soit 516 096 octets. Le bloc 0x8e000 reste à contrôler.
 - Aucun résultat de vérification globale de l’image, de démarrage ou de connexion Wi-Fi après cette écriture partielle.
 - Aucun essai HTTP physique M091.2, ni bouton seul, ni VL53L3CX seul, ni essai simultané, ni interruption Wi-Fi contrôlée, ni campagne de stabilité. Les mesures de M091.1 ne valident pas le correctif.
 
@@ -36,6 +36,14 @@ Le mode automatique a renvoyé 0x13. Après intervention manuelle, le contrôle 
 | 0x58000 | Fin des données série, code 2 | Aucune donnée reçue, code 2 |
 
 Après l’arrêt, aucune synchronisation sans reset à 38 400 et 115 200 bauds. La cause physique des interruptions reste indéterminée. Recontrôler le bloc interrompu avec --skip-flashed et contrôler toute l’image par verify-flash avant de conclure.
+
+### Deuxième session après passage manuel en mode BOOT
+
+La même carte et le SHA-256 du binaire ont été contrôlés à nouveau. La reprise à 0x58000 a ajouté neuf blocs de 24 Kio avec confirmation de vérification. Les blocs 0x7c000 et 0x88000 ont chacun nécessité un second essai. Au total, 21 blocs consécutifs ont été acceptés, dont 19 avec message explicite de vérification après écriture.
+
+À 0x8e000, les deux essais de 24 Kio ont échoué sur interruption du flux série. Plusieurs lectures d’identité ont également échoué de façon intermittente. Après identification réussie, deux essais réduits à 12 Kio ont signalé la fin des données série. Ces quatre échecs ont renvoyé le code 2. Le CP210x reste visible sous Windows. Cela ne permet pas de conclure à une panne de la mémoire flash ou du câble.
+
+Point de reprise à 0x8e000 après stabilisation de la liaison. Conserver les secteurs conformes et vérifier l’application complète avant les essais HTTP.
 
 Les journaux bruts, la configuration, les empreintes des binaires privés et les identifiants réseau restent hors Git.
 

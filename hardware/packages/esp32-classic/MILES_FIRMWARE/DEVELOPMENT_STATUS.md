@@ -110,7 +110,7 @@ Le firmware avec la configuration Wi-Fi locale a été écrit et vérifié sur l
 
 ## M091.2 · Correctif Content-Type et qualification PARTIAL
 
-Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu natif a réussi 366 vérifications et le collecteur 12 tests synthétiques. Le téléversement autorisé a été interrompu après 12 blocs contrôlés sur 45. **Application incomplète, démarrage non garanti.** Reprise en mode BOOT à partir de `0x58000` après contrôle de la carte et du binaire. Vérification intégrale, Wi-Fi, HTTP strict, capteurs et stabilité de 30 minutes en attente.
+Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu natif a réussi 366 vérifications et le collecteur 12 tests synthétiques. Le téléversement autorisé a été interrompu après 21 blocs de 24 Kio acceptés. **Application incomplète, démarrage non garanti.** Reprise en mode BOOT à partir de `0x8e000` après contrôle de la carte et du binaire. Vérification intégrale, Wi-Fi, HTTP strict, capteurs et stabilité de 30 minutes en attente.
 
 - [Rapport M091.2](../../../../MILES_M091_2_QUALIFICATION_REPORT.md)
 - [Preuves expurgées](../../../../MILES_M091_2_EVIDENCE.md)

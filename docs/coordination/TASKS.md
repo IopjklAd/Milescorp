@@ -162,4 +162,4 @@ Convention :
 
 | ID | Titre | Statut | Assigné à | Périmètre | Contrôles | Mis à jour le |
 |---|---|---|---|---|---|---|
-| TASK-M091-2 | Unicité de Content-Type et qualification des capteurs | BLOCKED | Codex | ESP32 classique, tests et rapports de qualification | 366 vérifications natives et 12 tests synthétiques réussis. Transfert interrompu à 12/45, reprise BOOT requise | 2026-12-12 |
+| TASK-M091-2 | Unicité de Content-Type et qualification des capteurs | BLOCKED | Codex | ESP32 classique, tests et rapports de qualification | 366 vérifications natives et 12 tests synthétiques réussis. Transfert interrompu après 21 blocs de 24 Kio, liaison série à rétablir | 2026-12-12 |

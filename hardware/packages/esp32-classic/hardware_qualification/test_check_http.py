@@ -1,0 +1,77 @@
+from copy import deepcopy
+import unittest
+
+from check_http import MODULUS, ROUTES, check_sensors, decode_json, validate_route
+
+
+def sample():
+    return {
+        "schema_version": "1.0", "firmware": "MILES_FIRMWARE 0.1.0-dev.1",
+        "device_id": "test-device", "boot_id": "test-boot", "uptime_ms": 100,
+        "sensors": [
+            {"id": "distance_01", "type": "distance", "unit": "mm", "validity": "unavailable",
+             "online": False, "sequence": None, "sampled_at_ms": None, "age_ms": None,
+             "reading": None, "range_status": None, "error": "sensor_absent"},
+            {"id": "button_01", "type": "binary", "unit": "1", "validity": "valid",
+             "online": True, "sequence": 1, "sampled_at_ms": 90, "age_ms": 10,
+             "reading": 0, "error": None},
+        ],
+    }
+
+
+class ContractTests(unittest.TestCase):
+    def test_json(self):
+        self.assertEqual(decode_json(b'{"x":{"y":2}}'), {"x": {"y": 2}})
+
+    def test_invalid_json(self):
+        for text in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":Infinity}', b'[]'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                decode_json(text)
+
+    def test_absence(self):
+        self.assertEqual(check_sensors(sample(), True)[:3], ("test-device", "test-boot", 100))
+
+    def test_button_is_numeric(self):
+        data = sample()
+        data["sensors"][1]["reading"] = False
+        with self.assertRaisesRegex(ValueError, "reading"):
+            check_sensors(data, True)
+
+    def test_unavailable_fields(self):
+        data = sample()
+        data["sensors"][0]["sequence"] = 0
+        with self.assertRaisesRegex(ValueError, "unavailable-fields"):
+            check_sensors(data, True)
+
+    def test_wrap_and_freshness(self):
+        data = sample()
+        button = data["sensors"][1]
+        button.update(sampled_at_ms=MODULUS - 1, age_ms=101)
+        check_sensors(data, True)
+        button.update(sampled_at_ms=MODULUS - 4900, age_ms=5000, reading=None, validity="stale")
+        check_sensors(data, True)
+        button.update(validity="valid")
+        with self.assertRaisesRegex(ValueError, "freshness"):
+            check_sensors(data, True)
+
+    def test_capabilities(self):
+        validate_route("/api/capabilities", {"routes": list(ROUTES)})
+        with self.assertRaisesRegex(ValueError, "capabilities"):
+            validate_route("/api/capabilities", {"routes": list(ROUTES[1:])})
+
+    def test_valid_distance(self):
+        data = sample()
+        distance = data["sensors"][0]
+        distance.update(validity="valid", online=True, reading=200, range_status=0,
+                        sequence=1, sampled_at_ms=90, age_ms=10, error=None)
+        check_sensors(data, False)
+        with self.assertRaisesRegex(ValueError, "distance-absent"):
+            check_sensors(data, True)
+        bad = deepcopy(data)
+        bad["sensors"][0]["range_status"] = 5
+        with self.assertRaisesRegex(ValueError, "valid-distance-status"):
+            check_sensors(bad, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

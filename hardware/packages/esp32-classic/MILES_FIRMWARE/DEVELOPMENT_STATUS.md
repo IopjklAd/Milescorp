@@ -92,3 +92,11 @@ La qualification couvre les gestionnaires du bouton et du capteur VL53L3CX, le t
 - [Rapport M090](../../../../MILES_M090_PUBLICATION_REPORT.md)
 - [Preuves de qualification expurgées](../../../../MILES_QUALIFICATION_EVIDENCE.md)
 - [Lanceur PowerShell et sources des bancs](../native_qualification/README.md)
+
+## M091 · Qualification matérielle partielle
+
+L’ESP32 classique a été identifié et le build privé a réussi. Le téléversement a vérifié trois images de démarrage avant un échec de transmission de l’application. Le démarrage de M091, la connexion Wi-Fi, les mesures des capteurs et la campagne de stabilité restent à vérifier. Le niveau de qualification logicielle M090 est conservé.
+
+- [Rapport M091](../../../../MILES_M091_HARDWARE_QUALIFICATION_REPORT.md)
+- [Preuves M091 expurgées](../../../../MILES_M091_EVIDENCE.md)
+- [Scripts matériels](../hardware_qualification/README.md)

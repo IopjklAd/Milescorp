@@ -67,7 +67,9 @@ Chaque agent doit s'identifier dans chaque modification de document de coordinat
 2. Une tâche terminée ou un transfert de responsabilité → `HANDOFF.md`.
 3. Une décision définitive d'architecture → `DECISIONS.md`, avec une référence dans le message concerné.
 
-## 9. Périmètre de la mission en cours (Mission 001)
+## 9. Périmètre historique de la Mission 001
+
+Les trois points ci-dessous décrivent la Mission 001. Chaque mission ultérieure prend son périmètre et ses autorisations dans son ordre de mission, avec les règles de coordination de ce fichier et la procédure de publication du §11. Une autorisation portant sur le firmware ESP32 classique ne s’étend pas au chantier ESP32-S3, à l’API PC ni à l’ISO Debian.
 
 - Organisation, documentation et règles de collaboration uniquement.
 - Aucun développement fonctionnel de l'assistant MILES.

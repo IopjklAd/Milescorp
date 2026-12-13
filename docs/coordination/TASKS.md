@@ -168,4 +168,4 @@ Convention :
 
 | Tâche | Objet | État | Auteur | Périmètre | Résultat attendu | Date |
 | --- | --- | --- | --- | --- | --- | --- |
-| TASK-M091-3 | Métrologie et fiabilité | BLOCKED | Codex | ESP32 classique, transport, tests, rapports M091.3 et suivi | PARTIAL · I²C corrigé, 377 + 12 réussites. Autorisation de transfert et références physiques en attente | 2026-12-13 |
+| TASK-M091-3 | Métrologie et fiabilité | BLOCKED | Codex | ESP32 classique, transport, tests, rapports M091.3 et suivi | PARTIAL · I²C corrigé, 377 + 12 réussites. Flash vérifiée, 31 expirations autour du blocage, 1 456/1 456 après reprise. Références physiques en attente | 2026-12-13 |

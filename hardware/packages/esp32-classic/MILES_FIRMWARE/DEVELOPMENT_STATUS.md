@@ -117,6 +117,6 @@ Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu n
 
 ## M091.3 · Métrologie et fiabilité
 
-**PARTIAL.** Le défaut de tampon I²C a été reproduit puis corrigé sur les doubles. Les 377 contrôles natifs et les 12 tests synthétiques du collecteur passent. La compilation propre réussit. La carte a été testée sous M091.2. Le téléversement M091.3 attend l’autorisation explicite. Les essais physiques du correctif et les 30 minutes finales restent à réaliser. La métrologie exige une référence mesurée.
+**PARTIAL.** Le défaut de tampon I²C a été reproduit puis corrigé sur les doubles. Les 377 contrôles natifs et les 12 tests synthétiques du collecteur passent. La compilation propre réussit. Application M091.3 téléversée et vérifiée intégralement. Trois redémarrages contrôlés avec retour des mesures, dont une indisponibilité transitoire. La campagne de 30 minutes inclut la coupure MAC et 31 expirations sur 1 424 requêtes. Après reprise, 1 456/1 456 réponses conformes sur plus de 30 minutes, prolongation comprise. La métrologie exige une référence mesurée.
 
 [Rapport M091.3](../../../../MILES_M091_3_QUALIFICATION_REPORT.md) · [Preuves](../../../../MILES_M091_3_EVIDENCE.md)

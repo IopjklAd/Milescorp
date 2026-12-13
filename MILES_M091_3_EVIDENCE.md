@@ -76,4 +76,78 @@ Les huit échecs avant correction couvrent deux positions de registre en lecture
 Détail natif par banc de `run_qualification.ps1 -NativeOnly` · JSON 16, spécifications 17, bouton 10, gestionnaire 42, pilote 42, transport 34, étendu 74, HTTP 130, intégration 12. Collecteur par `python -B -m unittest -v`. Compilation privée propre via `build_private.ps1`, ESP32 classique, core 4.0.0, configuration locale comparée à M091.2. Flash 1 084 591 / 1 310 720 octets (+72), RAM 61 684 / 327 680 (+0), image 1 084 752 octets. SHA-256 local identique dans les deux copies et le manifeste. Aucun binaire, identifiant matériel ou secret dans les preuves.
 
 
-**PARTIAL.** Le défaut de tampon I²C a été reproduit puis corrigé sur les doubles. Les 377 contrôles natifs et les 12 tests synthétiques du collecteur passent. La compilation propre réussit. La carte a été testée sous M091.2. Le téléversement M091.3 attend l’autorisation explicite. Les essais physiques du correctif et les 30 minutes finales restent à réaliser. La métrologie exige une référence mesurée.
+**PARTIAL.** Le défaut de tampon I²C a été reproduit puis corrigé sur les doubles. Les 377 contrôles natifs et les 12 tests synthétiques du collecteur passent. La compilation propre réussit. Application M091.3 téléversée et vérifiée intégralement. Trois redémarrages contrôlés avec retour des mesures, dont une indisponibilité transitoire. La campagne de 30 minutes inclut la coupure MAC et 31 expirations sur 1 424 requêtes. Après reprise, 1 456/1 456 réponses conformes sur plus de 30 minutes, prolongation comprise. La métrologie exige une référence mesurée.
+
+## Essais physiques après téléversement · M091.3
+
+### Transfert autorisé et démarrage
+
+Le code compilé correspond au [commit de correction](https://github.com/IopjklAd/Milescorp/commit/93e14de5cd52a0a98457a12b4509f8f9868defc8). Contrôle préalable du SHA-256 de deux copies de l’image, puis identification du même ESP32-D0WD-V3 révision 3.1, flash de 4 Mo. Transfert de la seule application à 0x10000 par blocs de 12 Kio au maximum, 38 400 bauds. Les 89 blocs ont été acceptés, dont 85 avec confirmation explicite après écriture. Quatre blocs sans ce message avec `--skip-flashed` actif, aucune tentative de bloc en échec. La comparaison indépendante `verify-flash` sur les 1 084 752 octets a renvoyé 0. Une signature de reset ROM, les bannières MILES et ESP32 classique, puis une réponse de la carte identifiée avec distance valide de 71 mm ont été observées.
+
+### Trois redémarrages commandés après transfert
+
+Même méthode que sur la référence. Une requête préalable à la troisième commande de reset a expiré en attendant la ligne de statut HTTP (2 s). Aucun reset n’avait été déclenché par cette tentative. Seule la troisième commande a été reprise. Cet échec est distinct des sondes de démarrage et des 30 minutes.
+
+| Essai | Première réponse | Première réponse valide (ms ESP32) | Publication (ms ESP32) · séquence | Mesure | Temps client (s) | Sondes sans réponse avant valeur valide |
+| --- | --- | ---: | --- | ---: | ---: | ---: |
+| 1 | valide | 4 650 | 2 666 · 44 | 68 mm | 4,937 | 5 |
+| 2 | valide | 4 581 | 2 677 · 44 | 66 mm | 4,869 | 5 |
+| 3 | sensor_absent à 4 693 ms | 10 853 | 10 851 · 3 | 64 mm | 11,136 | 5 |
+
+Retour à une valeur valide sur 3/3. Le troisième essai signale une distance nulle pendant l’indisponibilité. La récupération tardive est compatible avec la relance après 10 s. La première acquisition interne reste antérieure à la première valeur observée.
+
+### Proximité et fraîcheur
+
+Sur 70 s, 175/175 réponses strictes de `/api/sensors`, 35 publications distinctes de distance, toutes valides au statut 0 et 140 réponses répétées. Écart de séquence de 1 394 incréments. Minimum 68 mm, maximum 69 mm, moyenne 68,857 mm, médiane 69 mm et écart type population 0,350 mm. Intervalles min, médian et max de 2 028, 2 040 et 2 054 ms. Âge maximal de 2 030 ms. Latences P50, P95, P99 et max de 176,16, 296,91, 341,69 et 390,85 ms. Référence inconnue. Les deux positions avant et après correction ne sont pas garanties identiques. Aucune erreur absolue, aucun biais et aucune RMSE déduits.
+
+Cette exécution matérielle exerce le transport normal, sans forcer une saturation du tampon Wire. L’essai des préfixes incomplets reste une injection sur doubles logiciels.
+
+### Wi-Fi et chronologie de la coupure
+
+La surveillance dédiée de 300 s commencée à 19 h 04 min 58 s a produit 846 réponses capteurs et 142 lectures périodiques de compteurs conformes, hors contrôles préalables. Aucun changement de démarrage, aucune reconnexion pendant cette première fenêtre. Le blocage signalé par l’opérateur a eu lieu ensuite, pendant la campagne de stabilité.
+
+| Événement | Heure locale approximative |
+| --- | --- |
+| Début de la collecte de 30 min | 19 h 10 min 08,91 s |
+| Blocage individuel signalé | 19 h 11 min 54 s |
+| Début de la première requête expirée | 19 h 11 min 58,92 s |
+| Déblocage signalé après 56 s | 19 h 12 min 50 s |
+| Début du premier appel réussi après les expirations | 19 h 13 min 01,18 s |
+| Réponse conforme de `/api/sensors` achevée | 19 h 13 min 02,26 s |
+| Fin du premier cycle complet réussi après reprise | 19 h 13 min 02,73 s |
+
+L’horloge monotone du client est rapprochée de l’heure de création du journal local. Les heures de manipulation ont été fournies à la seconde, sans synchronisation démontrée entre les horloges. Le retour HTTP observé est donc estimé à environ 12,3 s après déblocage, dont 1,083 s pour le premier appel réussi. Le cycle complet finit environ 12,7 s après déblocage. Le firmware a compté sept tentatives et une reconnexion, avec le même identifiant de démarrage. Le champ `connect_time_ms` est recalculé depuis le début de la dernière tentative. Il ne date pas la réassociation. L’instant précis de reprise radio et la continuité de toutes les acquisitions pendant la coupure restent inconnus.
+
+Les publications de distance avant et après le trou passent des séquences 9 957 à 11 433 et celles du bouton de 253 à 289. Les compteurs ont progressé, sans observations HTTP des valeurs intermédiaires. Les 31 expirations sont consécutives entre +110,008 et +170,263 s (instants de départ). Elles recouvrent le blocage et le rétablissement. On ne les retire pas du bilan initial.
+
+### Stabilité stricte avec les deux capteurs
+
+Le collecteur strict conserve ses validations et son délai socket de 2 s. Les durées de lecture client sont enregistrées par route pour calculer les percentiles au rang supérieur sur les seules réponses conformes, en millisecondes. Aucun identifiant de carte, réseau ou démarrage n’est publié.
+
+**Fenêtre initiale de 1 800,01 s, blocage inclus.** Code de sortie 1, 178 cycles séquentiels, 1 393/1 424 requêtes conformes. Les délais ont allongé certains cycles au-delà des 10 s prévues. Aucun redémarrage inattendu détecté. Les 175 réponses capteurs reçues présentent toutes des valeurs valides. Une publication de distance apparaît deux fois.
+
+| Route | Succès | Échecs | P50 | P95 | P99 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/` | 174 | 4 | 186.41 | 302.89 | 972.17 | 1214.70 |
+| `/api/health` | 174 | 4 | 48.42 | 90.87 | 196.14 | 240.92 |
+| `/api/status` | 174 | 4 | 47.79 | 87.53 | 380.00 | 408.80 |
+| `/api/ping` | 174 | 4 | 48.07 | 99.58 | 319.92 | 356.52 |
+| `/api/echo` | 174 | 4 | 46.17 | 95.91 | 380.07 | 522.90 |
+| `/api/telemetry` | 174 | 4 | 48.71 | 93.27 | 172.02 | 312.75 |
+| `/api/capabilities` | 174 | 4 | 47.39 | 89.19 | 258.59 | 401.81 |
+| `/api/sensors` | 175 | 3 | 49.27 | 101.45 | 1083.33 | 1253.04 |
+
+**Fenêtre après reprise.** La première campagne est prolongée de 190 s à la même cadence. L’écart entre les départs du dernier cycle initial et du premier cycle supplémentaire est de 10,51 s. La prolongation seule compte 19 cycles, 152/152, code 0. En prenant tous les cycles complets depuis le premier après reprise (163 initiaux et 19 supplémentaires), on observe 182 cycles, 1 456/1 456 réponses conformes sur environ 1 821 s. Ce sous-ensemble recouvre la campagne initiale. Ne pas additionner les deux tableaux. Bilan unique des deux exécutions, 1 545/1 576. Les contrôles auxiliaires hors cycles sont exclus.
+
+| Route | Succès | Échecs | P50 | P95 | P99 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `/` | 182 | 0 | 188.69 | 300.21 | 500.46 | 1214.70 |
+| `/api/health` | 182 | 0 | 46.61 | 90.87 | 196.14 | 240.92 |
+| `/api/status` | 182 | 0 | 48.63 | 90.59 | 380.00 | 408.80 |
+| `/api/ping` | 182 | 0 | 47.86 | 99.58 | 319.92 | 356.52 |
+| `/api/echo` | 182 | 0 | 46.19 | 97.10 | 380.07 | 522.90 |
+| `/api/telemetry` | 182 | 0 | 47.48 | 84.88 | 172.02 | 312.75 |
+| `/api/capabilities` | 182 | 0 | 47.46 | 89.19 | 258.59 | 401.81 |
+| `/api/sensors` | 182 | 0 | 48.50 | 99.82 | 349.04 | 1253.04 |
+
+Sur les 182 cycles après reprise, chaque capteur présente 182 séquences distinctes croissantes. Bouton à zéro, âge maximal de 1 977 ms. Distance entre 68 et 71 mm, statut 0, âge maximal de 2 025 ms. Au passage entre les exécutions, les temps de fonctionnement relevés par les contrôles de statut passent de 2 207 720 à 2 211 434 ms. Aucun reset détecté et aucun changement des compteurs de reconnexion pendant la prolongation. Cette observation à cadence de 10 s ne démontre pas la livraison de chaque publication intermédiaire.

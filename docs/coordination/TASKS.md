@@ -163,3 +163,9 @@ Convention :
 | ID | Titre | Statut | Assigné à | Périmètre | Contrôles | Mis à jour le |
 |---|---|---|---|---|---|---|
 | TASK-M091-2 | Unicité de Content-Type et qualification des capteurs | BLOCKED | Codex | ESP32 classique, tests et rapports de qualification | 366 vérifications natives et 12 tests synthétiques réussis. Flash vérifiée et HTTP strict 64/64. Bouton seul validé sur trois cycles. VL53L3CX seul testé, 544/547 réponses conformes. Montage simultané 959/959. Stabilité 1 439/1 440, un délai dépassé. Reconnexion Wi-Fi confirmée, 120/120 après déblocage. PARTIAL, références optiques et délai HTTP à examiner | 2026-12-13 |
+
+## Firmware ESP32 classique · M091.3
+
+| Tâche | Objet | État | Auteur | Périmètre | Résultat attendu | Date |
+| --- | --- | --- | --- | --- | --- | --- |
+| TASK-M091-3 | Métrologie et fiabilité | BLOCKED | Codex | ESP32 classique, transport, tests, rapports M091.3 et suivi | PARTIAL · I²C corrigé, 377 + 12 réussites. Autorisation de transfert et références physiques en attente | 2026-12-13 |

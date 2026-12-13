@@ -201,6 +201,14 @@ VL53LX_Error VL53L3C::setTuningParameter(uint16_t paramId, int32_t value)
 }
 
 
+// Arduino-ESP32 4.0.0: flush clears txLength. A zero-byte STOP probes
+// the address and releases the Wire lock without sending a register prefix.
+static void discardIncompleteFrame(TwoWire &bus)
+{
+  bus.flush();
+  bus.endTransmission(true);
+}
+
 // Write raw I2C data to the VL53L3C
 bool VL53L3C::write(uint16_t index, uint8_t *pData, uint32_t count)
 {
@@ -215,8 +223,11 @@ bool VL53L3C::write(uint16_t index, uint8_t *pData, uint32_t count)
   if (count)
     ok = (_i2cPort->write(pData, count) == count) && ok;
 
-  uint8_t status = _i2cPort->endTransmission(true);
-  return !ok || status != 0;
+  if (!ok) {
+    discardIncompleteFrame(*_i2cPort);
+    return true;
+  }
+  return _i2cPort->endTransmission(true) != 0;
 }
 
 
@@ -235,7 +246,7 @@ bool VL53L3C::read(uint16_t index, uint8_t *pData, uint32_t count)
   ok = (_i2cPort->write(uint8_t(index & 0xFF)) == 1) && ok;
 
   if (!ok) {
-    _i2cPort->endTransmission(true);
+    discardIncompleteFrame(*_i2cPort);
     return true;
   }
 

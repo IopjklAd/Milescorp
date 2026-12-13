@@ -158,13 +158,20 @@ int main() {
     count = Wire.requests.size();
     marker = 0xA5;
     check(sensor.read(reg, &marker, 1) && Wire.requests.size() == count
-          && !Wire.sent.back().combined && Wire.sent.back().bytes.size() == 1 && marker == 0xA5,
-          "register write failure ends transaction without reading");
+          && !Wire.sent.back().combined && Wire.sent.back().bytes.empty() && marker == 0xA5,
+          "failed register index releases transaction without prefix or read");
   }
-  Wire.failByte = 3;
-  check(sensor.write(reg, payload.data(), 4) && Wire.sent.back().bytes.size() == 3,
-        "short write reports error after sending partial transaction");
-  Wire.failByte = -1;
+  for (int byte : {0, 1, 2, 3, 5, 255}) {
+    Wire.failByte = byte;
+    count = Wire.sent.size();
+    check(sensor.write(reg, payload.data(), byte == 255 ? 254 : 4)
+          && Wire.sent.size() == count + 1 && !Wire.sent.back().combined
+          && Wire.sent.back().bytes.empty(), "short write releases transaction without prefix");
+    Wire.failByte = -1;
+    check(!sensor.write(reg, payload.data(), 1)
+          && Wire.sent.back().bytes == std::vector<uint8_t>{0x12, 0x34, 0},
+          "next write is independent after discard");
+  }
   Wire.status = 4;
   count = Wire.requests.size();
   check(sensor.read(reg, &marker, 1) && Wire.requests.size() == count && marker == 0xA5, "endTransmission read error");

@@ -37,6 +37,7 @@ class TwoWire {
     for (; i < count && write(data[i]); ++i) {}
     return i;
   }
+  void flush() { buffered.clear(); rx.clear(); offset_ = 0; }
   uint8_t endTransmission(bool stop = true) {
     if (stop) sent.push_back({address_, false, buffered});
     else combined_ = status == 0;

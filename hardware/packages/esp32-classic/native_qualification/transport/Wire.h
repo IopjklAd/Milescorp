@@ -25,6 +25,7 @@ public:
   for(size_t i=0;i<count;++i) tx.push_back(p[i]);
   return count;
  }
+ void flush() { tx.clear(); rx.clear(); pos=0; }
  uint8_t endTransmission(bool s=true) {
   ++transmissions; stop=s; return status;
  }

@@ -1,8 +1,8 @@
 # MILES — Qualification M091.2
 
-Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 décembre 2026
+Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 et 13 décembre 2026
 
-**PARTIAL.** Le téléversement autorisé a été interrompu après 21 blocs de 24 Kio acceptés. **Application incomplète, démarrage non garanti.** Reprise en mode BOOT à partir de `0x8e000` après contrôle de la carte et du binaire. Vérification intégrale, Wi-Fi, HTTP strict, capteurs et stabilité de 30 minutes en attente.
+**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Restent à qualifier le bouton, le VL53L3CX, leur fonctionnement simultané, la reprise Wi-Fi et la stabilité de 30 minutes.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -23,9 +23,10 @@ La compilation privée a réutilisé la configuration validée en M091.1. Flash 
 - Avant écriture, le firmware M091.1 joignable a annoncé le même ESP32-D0WD-V3, code de révision 301, et deux Content-Type sur /api/status.
 - Intégrité de l’image privée avant transfert · SHA-256 local vérifié sur l’image applicative de 1084672 octets.
 - Même ESP32-D0WD-V3 révision 3.1 et flash de 4 Mo identifiés sur COM6 après passage manuel en mode BOOT. Identifiant matériel comparé localement.
-- Écriture limitée à la partition applicative à partir de 0x10000, à 38 400 bauds. Les 21 premiers blocs de 24 Kio ont été acceptés, soit 516 096 octets. Le bloc 0x8e000 reste à contrôler.
-- Aucun résultat de vérification globale de l’image, de démarrage ou de connexion Wi-Fi après cette écriture partielle.
-- Aucun essai HTTP physique M091.2, ni bouton seul, ni VL53L3CX seul, ni essai simultané, ni interruption Wi-Fi contrôlée, ni campagne de stabilité. Les mesures de M091.1 ne valident pas le correctif.
+- Le 13 décembre 2026, fin du transfert à 38 400 bauds depuis 0x10000. Comparaison indépendante des 1 084 672 octets par `verify-flash` réussie (code 0). Une ligne de reset ROM et les signatures de démarrage MILES et ESP32 classique ont été observées sur 12 secondes.
+- Deux tentatives initiales de connexion HTTP ont expiré avant la collecte. La carte a ensuite répondu au réseau local avec une identité conforme à celle du chargeur. Aucune cause établie pour les deux délais.
+- Sur 16 secondes, huit cycles complets, 64 réponses conformes, aucun redémarrage détecté. Le correctif du double Content-Type est confirmé sur le matériel dans ce périmètre.
+- Distance indisponible sur les huit observations sans valeur inventée. L’entrée bouton à zéro ne prouve pas la présence du bouton. Les essais actifs et la campagne simultanée restent ouverts.
 
 ## Limites et risque I²C
 

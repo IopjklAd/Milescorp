@@ -9,7 +9,9 @@ Fournit les endpoints suivants :
 - Télémétrie agrégée (GET /api/v1/sensors/telemetry)
 """
 
-from fastapi import APIRouter, Query, Path, HTTPException, Depends
+import asyncio
+
+from fastapi import Request, APIRouter, Query, Path, HTTPException, Depends
 from typing import Optional, List
 from datetime import datetime
 
@@ -23,6 +25,8 @@ from app.models.sensor import (
     DataValidity,
     SensorType,
 )
+from app.providers.esp32 import ESP32Provider
+from app.services.esp_service import ESP32Service
 from app.services.sensor_service import SensorService
 from app.services.database import Database, db as global_db
 from app.providers.base import BaseProvider, SimulatedProvider
@@ -55,14 +59,21 @@ async def get_database() -> Database:
     return global_db
 
 
-async def get_provider() -> BaseProvider:
-    return _default_provider
+async def get_provider(request: Request) -> BaseProvider:
+    return getattr(request.app.state, "sensor_provider", None) or _default_provider
+
+
+def _online(sensor, provider):
+    # A host clock correction must not override embedded availability.
+    return sensor.online if isinstance(provider, ESP32Provider) else sensor.is_online()
 
 
 def _get_service(
     provider: Optional[BaseProvider],
     database: Database
 ) -> SensorService:
+    if isinstance(provider, ESP32Provider):
+        return ESP32Service(provider, database)
     return SensorService(
         provider if provider is not None else _default_provider,
         database
@@ -107,10 +118,12 @@ async def list_sensors(
                 "unit": last_measure["unit"] if last_measure else None,
                 "location": state.location,
                 "total_measurements": service.count_measurements(sensor_id),
-                "online": state.is_online(),
+                "online": _online(state, provider),
                 "data_origin": (state.last_reading_origin or DataOrigin.UNKNOWN).value,
                 "consecutive_failures": state.consecutive_failures,
                 "schema_version": state.schema_version,
+                "data_validity": state.last_reading_validity.value,
+                "error": state.last_error,
             }
         )
 
@@ -132,9 +145,9 @@ async def get_availability(db: Database = Depends(get_database), provider: BaseP
     service = _get_service(provider, db)
     states = service.get_all_sensor_states()
 
-    online_count = sum(1 for s in states.values() if s.is_online())
+    online_count = sum(1 for s in states.values() if _online(s, provider))
     unavailable_count = sum(
-        1 for s in states.values() if not s.is_online()
+        1 for s in states.values() if not _online(s, provider)
     )
     stale_count = sum(1 for s in states.values() if service.is_stale_by_sensor(s.id))
 
@@ -145,7 +158,7 @@ async def get_availability(db: Database = Depends(get_database), provider: BaseP
         "stale_sensors": stale_count,
         "detailed": {
             sid: {
-                "online": s.is_online(),
+                "online": _online(s, provider),
                 "last_seen": s.last_seen.isoformat() if s.last_seen else None,
                 "consecutive_failures": s.consecutive_failures,
                 "data_origin": (s.last_reading_origin or DataOrigin.UNKNOWN).value,
@@ -166,6 +179,8 @@ async def get_telemetry(
     provider: BaseProvider = Depends(get_provider)
 ) -> dict:
     """Retourne la télémétrie agrégée."""
+    if isinstance(provider, ESP32Provider):
+        return await asyncio.to_thread(ESP32Service(provider, db).telemetry)
     conn = db._get_connection()
     cursor = conn.cursor()
     origin = (
@@ -228,6 +243,13 @@ async def get_telemetry(
     }
 
 
+@router.get("/connector/status")
+async def connector_status(provider: BaseProvider = Depends(get_provider)):
+    if isinstance(provider, ESP32Provider):
+        return provider.health_check()
+    return {"enabled": False}
+
+
 @router.get(
     "/{sensor_id}",
     response_model=dict,
@@ -250,10 +272,10 @@ async def get_sensor(
     history = service.get_measurements_history(sensor_id, limit=10)
 
     # Récupérer la configuration
-    config = (
+    config = None if isinstance(provider, ESP32Provider) else (
         db._get_connection()
         .cursor()
-       .execute("SELECT location, unit, schema_version FROM sensor_config WHERE sensor_id = ?", (sensor_id,))
+        .execute("SELECT location, unit, schema_version FROM sensor_config WHERE sensor_id = ?", (sensor_id,))
     ).fetchone()
 
     return {
@@ -266,10 +288,12 @@ async def get_sensor(
             ),
             "unit": last_measure["unit"] if last_measure else None,
             "location": state.location,
-            "online": state.is_online(),
+            "online": _online(state, provider),
             "data_origin": (state.last_reading_origin or DataOrigin.UNKNOWN).value,
             "consecutive_failures": state.consecutive_failures,
             "schema_version": state.schema_version,
+            "data_validity": state.last_reading_validity.value,
+            "error": state.last_error,
             "last_seen": state.last_seen.isoformat() if state.last_seen else None,
         },
         "last_measurement": {
@@ -315,6 +339,8 @@ async def get_last_measurement(
 
     return {
         "sensor_id": sensor_id,
+        **({"metadata": last["metadata"], "error": last["error"]}
+           if isinstance(provider, ESP32Provider) else {}),
         "value": last["value"],
         "unit": last["unit"],
         "timestamp_utc": last["timestamp_utc"],

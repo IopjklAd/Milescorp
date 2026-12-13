@@ -1,5 +1,11 @@
 # CHANGELOG — MILES_API
 
+## En développement · v0.2.0 · 2026-12-13
+
+- [M046](M046_CONNECTOR.md) ajoute le fournisseur ESP32, la validation stricte de M091.3 et les diagnostics capteurs.
+- [SQLite v3](M046_MIGRATION.md) sépare publications et événements à l’activation du connecteur.
+- [Qualification hors ligne](../MILES_M046_QUALIFICATION_REPORT.md) sur bases temporaires et boucle locale.
+
 ## [0.1.1] — 2026-12-07
 
 ### Corrigé

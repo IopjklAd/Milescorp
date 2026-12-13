@@ -6,6 +6,9 @@ local sur localhost.
 """
 
 import time
+from ipaddress import IPv4Address, IPv4Network
+from pydantic import Field, model_validator
+from app.models.esp32_sensors import DEVICE
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -51,6 +54,28 @@ class Settings(BaseSettings):
     ESP32_PORT: int = 80
     ESP32_TIMEOUT_SECONDS: int = 3
     ESP32_POLL_INTERVAL_SECONDS: int = 5
+
+    MILES_ESP32_SENSORS_ENABLED: bool = False
+    MILES_ESP32_DEVICE_ID: str = ""
+    MILES_SENSOR_TIMEOUT: float = Field(3, ge=0.1, le=30)
+    MILES_SENSOR_INTERVAL: float = Field(2, ge=0.25, le=300)
+    MILES_SENSOR_BACKOFF_MAX: float = Field(30, ge=1, le=600)
+
+    @model_validator(mode="after")
+    def check_connector(self):
+        if self.MILES_ESP32_SENSORS_ENABLED:
+            if "ESP32_HOST" not in self.model_fields_set:
+                raise ValueError("Configure ESP32_HOST explicitly")
+            ip = IPv4Address(self.ESP32_HOST)
+            if not any(ip in IPv4Network(net) for net in (
+                    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12",
+                    "192.168.0.0/16", "169.254.0.0/16")):
+                raise ValueError("ESP32 requires a local IPv4 address")
+            if not DEVICE.fullmatch(self.MILES_ESP32_DEVICE_ID):
+                raise ValueError("Missing or invalid expected ESP32 identity")
+            if not 1 <= self.ESP32_PORT <= 65535 or self.MILES_SENSOR_BACKOFF_MAX < self.MILES_SENSOR_INTERVAL:
+                raise ValueError("Invalid connector port or backoff")
+        return self
 
     # --- Base de données SQLite ---
     MILES_DATABASE_PATH: str = "./data/miles.db"

@@ -47,7 +47,7 @@ REQUIRED_COLUMNS = {
 }
 
 
-def initialize_schema(conn):
+def initialize_schema(conn, *, connector=False):
 
     if conn.in_transaction:
         raise RuntimeError("Unexpected active transaction")
@@ -61,7 +61,7 @@ def initialize_schema(conn):
             "PRAGMA user_version"
         ).fetchone()[0]
 
-        if version > SCHEMA_VERSION:
+        if version > 3:
             raise RuntimeError(
                 f"Unsupported newer schema: {version}"
             )
@@ -84,6 +84,32 @@ def initialize_schema(conn):
                     f"Invalid schema {table}: {missing}"
                 )
 
+        # Keep v2 by default. Never downgrade an already migrated database.
+        target = 3 if connector or version == 3 else SCHEMA_VERSION
+        if target == 3:
+            from app.services.esp_store import DDL as extra
+            for statement in extra:
+                conn.execute(statement)
+            for table, columns in (
+                ("esp_boot", "id device_id boot_id firmware uptime_ms"),
+                ("esp_publication", "id boot sensor_id epoch sequence sampled_at_ms uptime_ms age_ms received_utc acquired_estimate_utc validity value unit range_status error data_origin"),
+                ("esp_event", "id boot sensor_id state error received_utc uptime_ms sequence sampled_at_ms age_ms range_status")
+            ):
+                if [row[1] for row in conn.execute(f"PRAGMA table_info({table})")] != columns.split():
+                    raise RuntimeError(f"Invalid connector table: {table}")
+
+            for table, key in (
+                ("esp_boot", ["device_id", "boot_id"]),
+                ("esp_publication", ["boot", "sensor_id", "epoch", "sequence"]),
+            ):
+                keys = [
+                    [c[2] for c in conn.execute("SELECT * FROM pragma_index_info(?)", (idx[1],))]
+                    for idx in conn.execute(f"PRAGMA index_list({table})")
+                    if idx[2] and not idx[4]
+                ]
+                if key not in keys:
+                    raise RuntimeError(f"Missing publication identity in {table}")
+
         integrity = conn.execute(
             "PRAGMA integrity_check"
         ).fetchone()[0]
@@ -99,5 +125,5 @@ def initialize_schema(conn):
             raise RuntimeError("Foreign key violations")
 
         conn.execute(
-            f"PRAGMA user_version = {SCHEMA_VERSION}"
+            f"PRAGMA user_version = {target}"
         )

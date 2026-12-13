@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings, START_TIME
+from app.providers.esp32 import ESP32Provider
 from app.services.database import db
 from app.services.device_monitor import esp32_monitor
 from app.services.esp32_client import esp32_client
@@ -27,7 +28,7 @@ async def lifespan(app: FastAPI):
     Démarre :
     - La base de données SQLite
     - Le client ESP32
-    - Le moniteur de disponibilité
+    - Le connecteur de capteurs ou le moniteur historique
 
     Arrête proprement tout à l'extinction.
     """
@@ -42,18 +43,28 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         logger.error("Erreur initialisation base de données: %s", exc)
 
-    # Démarrer le moniteur ESP32
-    await esp32_monitor.start()
-
-    yield
-
-    # --- Arrêt ---
-    logger.info("Arrêt de MILES_API")
-    db.log_event("shutdown", "Arrêt de l'API MILES")
-
-    await esp32_monitor.stop()
-    await esp32_client.close()
-    db.close()
+    connector = None
+    try:
+        if settings.MILES_ESP32_SENSORS_ENABLED:
+            if not db.connector or not db._initialized:
+                raise RuntimeError("ESP32 database unavailable")
+            connector = ESP32Provider(settings, db)
+            app.state.sensor_provider = connector
+            connector.start()
+        else:
+            await esp32_monitor.start()
+        yield
+    finally:
+        try:
+            if connector:
+                await connector.close()
+                app.state.sensor_provider = None
+            elif not settings.MILES_ESP32_SENSORS_ENABLED:
+                await esp32_monitor.stop()
+            await esp32_client.close()
+            db.log_event("shutdown", "Arrêt de l'API MILES")
+        finally:
+            db.close()
 
 
 # Création de l'application FastAPI

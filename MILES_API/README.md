@@ -1,5 +1,7 @@
 # MILES_API — Interface API centrale du projet MILES
 
+> Branche de développement v0.2.0 · [Connecteur ESP32 M046](M046_CONNECTOR.md) · [Migration SQLite v3](M046_MIGRATION.md) · [Qualification hors ligne](../MILES_M046_QUALIFICATION_REPORT.md). Le connecteur est désactivé par défaut. La documentation historique ci-dessous concerne la version stable.
+
 Version : **0.1.1**
 
 MILES_API est l'API centrale du projet MILES, un assistant personnel intelligent

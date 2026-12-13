@@ -20,7 +20,8 @@ class Database:
     concurrent. Les requêtes sont paramétrées pour éviter les injections SQL.
     """
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, *, connector=False):
+        self.connector = connector
 
         self.db_path = db_path
         self._connections = {}
@@ -58,12 +59,12 @@ class Database:
             try:
                 conn.row_factory = sqlite3.Row
                 conn.execute("PRAGMA foreign_keys = ON")
-                conn.execute("PRAGMA busy_timeout = 10000")
+                conn.execute("PRAGMA busy_timeout = 500" if self.connector else "PRAGMA busy_timeout = 10000")
 
                 conn.execute("PRAGMA synchronous = FULL")
 
                 if not self._initialized:
-                    initialize_schema(conn)
+                    initialize_schema(conn, connector=self.connector)
 
                     mode = conn.execute(
                         "PRAGMA journal_mode = WAL"
@@ -163,4 +164,4 @@ class Database:
 
 from app.config import settings
 
-db = Database(settings.MILES_DATABASE_PATH)
+db = Database(settings.MILES_DATABASE_PATH, connector=settings.MILES_ESP32_SENSORS_ENABLED)

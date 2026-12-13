@@ -25,6 +25,8 @@ class SensorType(str, Enum):
     TEMPERATURE = "temperature"
     HUMIDITY = "humidity"
     PRESSURE = "pressure"
+    DISTANCE = "distance"
+    BINARY = "binary"
     # Types génériques
     GENERIC = "generic"
 

@@ -2,7 +2,7 @@
 
 Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 et 13 décembre 2026
 
-**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le test du VL53L3CX est reporté jusqu’à la soudure de ses broches. Les essais simultanés, la reprise Wi-Fi et la stabilité de 30 minutes avec les deux capteurs restent à réaliser.
+**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le VL53L3CX a produit des mesures réelles et a repris après redémarrage. Exactitude et absence de cible non établies. Les essais simultanés, la reprise Wi-Fi et la stabilité de 30 minutes restent à réaliser.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -32,9 +32,11 @@ La compilation privée a réutilisé la configuration validée en M091.1. Flash 
 
 Au repos, 20 réponses conformes sur 20. Sur les 90,01 secondes de capture active, 664 réponses conformes sur 664, 48 publications consécutives et six transitions correspondant aux trois appuis et relâchements confirmés. Aucun redémarrage détecté. À état constant, publication toutes les 2 000 à 2 014 ms. Âge maximal de 1 999 ms. Aucune transition parasite publiée. Le seuil de filtrage de 50 ms reste à distinguer de la résolution HTTP. La latence maximale observée sur /api/sensors atteint 1 503,49 ms (P95 de 270,51 ms).
 
-### Reprise après préparation du module
+### VL53L3CX seul · qualification partielle
 
-Commencer par le VL53L3CX seul, avec des distances de référence mesurées, puis tester le montage simultané. Les statuts natifs, les mesures invalides, l’absence de cible, la récupération après redémarrage et les erreurs I²C restent à observer sur le module réel. Une distance indisponible sur un bus sans capteur ne valide pas ces cas.
+Six captures strictes ont produit 544 réponses conformes sur 547. Les trois échecs sont des délais HTTP dépassés. Pour la cible estimée à moins de 10 cm, la médiane des 17 publications valides est de 60 mm. Pour la cible estimée entre 20 et 30 cm, elle est de 297 mm sur 18 publications valides. Les références approximatives permettent de décrire la répétabilité observée. Elles ne permettent pas de chiffrer l’exactitude.
+
+Après un redémarrage commandé, le capteur a d’abord été signalé absent à 10,38 s puis une mesure valide a été relevée à 19,47 s. Lors de l’essai à environ 1 m, 96 réponses sur 100 indiquent correctement une valeur indisponible pour mesure invalide. Les quatre distances acceptées de 45 à 131 mm sont incohérentes avec la position estimée. Ni la surface détectée ni l’absence de cible ne sont établies. Avant toute conclusion sur la portée, reprendre avec une cible mate, un champ dégagé et des distances mesurées depuis la face optique.
 
 ## Limites et risque I²C
 

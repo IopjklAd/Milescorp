@@ -81,7 +81,24 @@ Les 48 publications consécutives (21 à 68) comprennent six transitions, dans l
 
 Aucune transition supplémentaire publiée pendant les trois gestes. Le seuil logiciel de 50 ms ne se mesure pas directement par HTTP. La durée entre publications ne mesure pas le délai entre contact électrique et réponse réseau.
 
-Les essais du VL53L3CX et du montage simultané sont reportés en attendant la soudure des broches. Aucun résultat de stabilité de 30 minutes avec les deux capteurs ni de reprise Wi-Fi contrôlée.
+### VL53L3CX seul · 13 décembre 2026
+
+Le bouton était débranché selon l’opérateur. Les positions sont estimées, sans mesure à la règle. Le tableau distingue les réponses HTTP des publications distinctes, dédupliquées par séquence et horodatage ESP32. Les statistiques utilisent seulement les publications valides. L’écart type descriptif est calculé avec le diviseur N.
+
+| Situation | HTTP conformes / tentées | Publications valides / observées | Min · médiane · max (mm) | Écart type (mm) | Âge max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A · moins de 10 cm | 104/106 | 17/17 | 59 · 60 · 61 | 0,54 | 2 013 |
+| A · après redémarrage | 60/60 | 13/13 | 60 · 61 · 61 | 0,46 | 2 018 |
+| B · entre 20 et 30 cm | 120/120 | 18/18 | 296 · 297 · 299 | 0,79 | 2 007 |
+| Champ en cours de modification | 60/60 | 10/39 | 31 · 663,5 · 909 | — | 1 857 |
+| C · espace limité à environ 1 m | 100/100 | 4/76 | 45 · 92 · 131 | — | 1 403 |
+| Contrôle sans cible de référence fiable | 100/101 | 31/58 | 479 · 688 · 781 | — | 1 824 |
+
+Au total, 544 réponses conformes sur 547 et trois délais dépassés (deux en A, un au dernier contrôle). Aucun redémarrage inattendu détecté dans ces fenêtres. Le compteur de séquence progresse à chaque acquisition et la publication dépend du changement d’état ou de la période de 2 s. En B, le pas observé est de 41 acquisitions et les publications sont espacées de 2 019 à 2 036 ms. En A, un intervalle atteint 4 084 ms pour 82 acquisitions. La capture ne garantit donc pas la réception de chaque publication.
+
+Après redémarrage commandé sur COM6, les signatures MILES et ESP32 classique, le changement d’identifiant de démarrage et le retour du temps de fonctionnement à une faible valeur confirment la reprise. Aucune ligne de reset ROM captée sur cet essai. À 10 377 ms de fonctionnement, `sensor_absent`, distance et statut nuls. À 19 469 ms, lecture valide de 61 mm, statut 0. Le gestionnaire prévoit une nouvelle tentative après 10 s en état absent. La cause de l’indisponibilité initiale reste ouverte. Les acquisitions confirment le fonctionnement de la chaîne I²C après reprise. Aucune panne électrique provoquée.
+
+En C, 96 réponses sur 100 annoncent une mesure invalide et `reading: null`. Les statuts natifs correspondants sont 7 (66), 1 (26), 14 (2) et 0 (2). Le firmware applique également une borne de 1 à 4 000 mm après contrôle du statut. Les quatre valeurs acceptées au statut 0 sont 131, 45, 56 et 128 mm. Elles ne représentent pas de façon crédible une cible à environ 1 m. Le pilote conserve la première cible. Les traces ne permettent pas d’identifier la surface détectée. Pendant la modification du champ, le statut 12 a également été observé. Au dernier contrôle, une publication invalide sans statut natif a été relevée. L’absence physique de cible ne peut pas être certifiée dans cet espace.
 
 Les journaux bruts, la configuration, les empreintes des binaires privés et les identifiants réseau restent hors Git.
 

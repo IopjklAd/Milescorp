@@ -169,3 +169,9 @@ Convention :
 | Tâche | Objet | État | Auteur | Périmètre | Résultat attendu | Date |
 | --- | --- | --- | --- | --- | --- | --- |
 | TASK-M091-3 | Métrologie et fiabilité | BLOCKED | Codex | ESP32 classique, transport, tests, rapports M091.3 et suivi | PARTIAL · I²C corrigé, 377 + 12 réussites. Flash vérifiée, 31 expirations autour du blocage, 1 456/1 456 après reprise. Références physiques en attente | 2026-12-13 |
+
+## Firmware ESP32 classique · M092
+
+| Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
+|---|---|---|---|---|---|
+| TASK-M092 | Trois entrées, LED et IR | BLOCKED | Codex | hardware/packages/esp32-classic, rapports M092 et coordination | PARTIAL · 433 contrôles natifs et 18 tests du collecteur réussis. Références physiques et autorisation M092 en attente. Modifié-par Codex. |

@@ -34,7 +34,7 @@ int main() {
   wifi.begin();
   HttpServer server(wifi);
   server.begin();
-  if (WebServer::active->port != 80 || WebServer::active->routes.size() != 8) return 1;
+  if (WebServer::active->port != 80 || WebServer::active->routes.size() != 9) return 1;
 
   request(server, "root", HTTP_GET, "/");
   request(server, "ping", HTTP_GET, "/api/ping");
@@ -104,4 +104,16 @@ int main() {
   button.available = false;
   server.setButtonReading(button);
   request(server, "transport_error", HTTP_GET, "/api/sensors");
+  request(server, "actuators", HTTP_GET, "/api/actuators");
+  request(server, "actuators_post", HTTP_POST, "/api/actuators");
+  MotionReading motion;
+  motion.valid = motion.available = motion.changed = true;
+  motion.sequence = UINT32_MAX;
+  motion.changed_at_ms = motion.sampled_at_ms = UINT32_MAX - 100;
+  motion.reading = 1;
+  server.setMotionReading(motion);
+  clockMs = 50;
+  request(server, "moving", HTTP_GET, "/api/sensors");
+  clockMs = 4899;
+  request(server, "expired", HTTP_GET, "/api/sensors");
 }

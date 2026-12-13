@@ -454,3 +454,8 @@ tion et les règles de collaboration.
   5. **`sudo` sans mot de passe** pour l'utilisateur `miles` : acceptable sur une clé live personnelle, **jamais** sur une machine installée.
 - **Alternatives écartées** : live-build (indisponible), session graphique (lente et fragile sur clé), fichier de persistance posé sur la partition ISO (live-boot attend une partition dédiée).
 - **Conséquences** : `docs/installation/LIVE_USB.md` fait foi pour l'écriture de la clé, la persistance et le premier `miles --setup` ; la chaîne et ses tests sont documentés dans `.usb-iso-build/README.md`.
+
+
+## D-M092 · 13 décembre 2026 · Auteur Codex
+
+Contrat 1.1 pour trois entrées dont motion_01. Diagnostic des actionneurs en lecture seule. IR local NEC standard sur RMT asynchrone, armement unique sur port série. Aucune réception cible déduite du compteur local. M046.1 doit accepter explicitement ce nouveau profil. Voir [le contrat](../../hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md).

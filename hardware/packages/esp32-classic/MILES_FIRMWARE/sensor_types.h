@@ -36,4 +36,18 @@ struct ButtonReading {
   String   error;              // Message d'erreur si indisponible
 };
 
+struct MotionReading : ButtonReading {
+  bool changed = false;
+  uint32_t changed_at_ms = 0;
+};
+
+struct Outputs {
+  bool led = false;
+  bool armed = false;
+  bool busy = false;
+  bool fault = false;
+  uint32_t submitted = 0;
+  uint32_t completed = 0;
+};
+
 #endif // MILES_SENSOR_TYPES_H

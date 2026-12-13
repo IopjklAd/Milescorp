@@ -33,6 +33,9 @@ public:
   void setDistanceReading(const DistanceReading& r);
   void setButtonReading(const ButtonReading& r);
 
+  void setMotionReading(const MotionReading& r) { _lastMotion = r; }
+  void setOutputs(const Outputs& out) { _outputs = out; }
+
   // Compteur de requêtes
   unsigned int requestCount() const { return _requestCount; }
 
@@ -43,6 +46,9 @@ private:
 
   DistanceReading _lastDistance;
   ButtonReading   _lastButton;
+  MotionReading   _lastMotion;
+  Outputs         _outputs;
+  void handleActuators();
 
   // Compteur de requêtes de télémétrie (correspond au champ "counter" du contrat)
   unsigned int _telemetryCounter = 0;

@@ -985,3 +985,8 @@ jumelage.
 **Points à vérifier en priorité** : (1) aucune ressource distante ni requête sortante dans le build et le serveur ; (2) le jeton MILES et les clés fournisseurs ne sont jamais renvoyés au navigateur ; (3) deux administrateurs maximum et élévation de rôle refusée ; (4) mesures absentes déclarées indisponibles, jamais inventées ; (5) `/setup` et le backend boîtier restent limités à la boucle locale ; (6) le mode développeur n'ouvre aucun droit d'action.
 **Limites déclarées** : MILES et le backend boîtier n'étaient pas démarrés ; aucun appel réel à un fournisseur IA ; écoute LAN non testée car toujours interdite ; audit de design du Lab non exécuté (Lab en travaux, consigne utilisateur).
 **Numérotation** : `DEC-026` appartenait déjà à Agent A bis (clé API hors du site) ; ma décision est `DEC-027`. Aucun push.
+
+
+## M-092-FW · 13 décembre 2026 · Auteur Codex
+
+D-M092 · Le décodeur M046 restera volontairement incompatible jusqu’à adaptation. Ne pas activer le connecteur sur le nouveau profil. Le brochage physique doit encore être confirmé. Aucun changement de l’API PC, du S3 ou de l’ISO.

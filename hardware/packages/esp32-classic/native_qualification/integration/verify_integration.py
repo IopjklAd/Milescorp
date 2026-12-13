@@ -13,6 +13,7 @@ for row in Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
     if name in runs:
         raise ValueError(f"duplicate response: {name}")
     runs[name] = (int(status), int(resets), int(measurements),
+                  json.loads(body, parse_constant=reject_constant) if name == "outputs" else
                   json.loads(body, parse_constant=reject_constant)["sensors"])
 
 passed = failed = 0
@@ -33,7 +34,7 @@ def button(name):
     return runs[name][3][1]
 
 
-check(len(runs) == 11 and all(row[0] == 200 for row in runs.values()), "all sketch requests served")
+check(len(runs) == 20 and all(row[0] == 200 for row in runs.values()), "all sketch requests served")
 check(all(sensor["validity"] == "unavailable" for sensor in runs["startup"][3]), "startup cache")
 check(button("button_first")["reading"] == 0 and button("button_first")["sequence"] == 1, "first released publication")
 check(distance("distance_first")["reading"] == 315 and distance("distance_first")["range_status"] == 0
@@ -49,5 +50,21 @@ check(distance("retry_reset")["validity"] == "unavailable" and runs["retry_reset
 check(distance("recovered")["reading"] == 486 and distance("recovered")["validity"] == "valid"
       and distance("recovered")["sequence"] > distance("distance_first")["sequence"]
       and runs["recovered"][1:3] == (2, 2), "fresh distance after recovery")
+def motion(name):
+    return runs[name][3][2]
+
+
+check(motion("warming")["error"] == "warming_up" and motion("warming")["reading"] is None, "PIR warmup")
+check(motion("rest")["reading"] == 0 and motion("rest")["changed_at_ms"] is None, "first level is not an edge")
+check(motion("glitch")["sequence"] == 1 and motion("glitch")["reading"] == 0, "PIR glitch suppressed")
+check(motion("movement")["reading"] == 1 and motion("movement")["changed_at_ms"] == 60080, "PIR event")
+check(button("during_tx")["reading"] == 0 and motion("during_tx")["reading"] == 1 and
+      distance("during_tx")["validity"] == "valid", "all sensors while IR active")
+check(motion("tx_complete")["sequence"] == 2, "no publication from HTTP request")
+check(motion("periodic")["sequence"] == 3 and motion("periodic")["changed_at_ms"] == 60080, "resample without edge")
+check(motion("quiet")["reading"] == 0 and motion("quiet")["changed_at_ms"] == 62111, "PIR return to rest")
+out = runs["outputs"][3]
+check(out["ir"]["completed_local"] == 1 and out["ir"]["received"] is None and
+      not out["led"]["commanded_on"], "local completion only")
 print(f"PASSED: {passed}\nFAILED: {failed}")
 sys.exit(bool(failed))

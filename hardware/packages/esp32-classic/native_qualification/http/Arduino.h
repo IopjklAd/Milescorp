@@ -48,12 +48,22 @@ inline struct EspDouble {
 extern int buttonLevel;
 constexpr int LOW = 0, HIGH = 1, INPUT_PULLUP = 2, OUTPUT = 3;
 inline void pinMode(int, int) {}
-inline void digitalWrite(int, int) {}
-inline int digitalRead(int) { return buttonLevel; }
+inline int ledLevel = LOW;
+inline void digitalWrite(int pin, int level) { if (pin == 13) ledLevel = level; }
+constexpr int INPUT = 4;
+inline int pirLevel = LOW;
+inline int digitalRead(int pin) { return pin == 27 ? pirLevel : buttonLevel; }
 inline unsigned long micros() { return clockMs * 1000UL; }
 inline void delay(unsigned long ms) { clockMs += ms; }
 inline void delayMicroseconds(unsigned long us) { clockMs += us / 1000UL; }
 inline struct SerialDouble {
+  std::string input;
+  int available() { return !input.empty(); }
+  int read() {
+    int c = input.front();
+    input.erase(0, 1);
+    return c;
+  }
   void begin(int) {}
   explicit operator bool() const { return true; }
   template <typename... Args> void print(Args&&...) {}

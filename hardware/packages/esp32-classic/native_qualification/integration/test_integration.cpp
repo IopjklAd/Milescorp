@@ -10,14 +10,6 @@ int measurements = 0;
 int resets = 0;
 int16_t distanceMm = 315;
 
-// Stub only the actuator entry points used by the sketch.
-IrManager::IrManager() = default;
-void IrManager::begin() {}
-void IrManager::update() {}
-LedManager::LedManager() = default;
-void LedManager::begin() {}
-void LedManager::update() {}
-
 VL53LX_Error VL53LX_software_reset(VL53LX_Dev_t* dev) {
   ++resets;
   return VL53LX_WrByte(dev, 0x1234, 1);
@@ -84,4 +76,31 @@ int main() {
   tick(10405);
   distanceMm = 486;
   tick(10406, "recovered");
+  tick(59999, "warming");
+  tick(60000);
+  tick(60030, "rest");
+  pirLevel = HIGH;
+  tick(60031);
+  pirLevel = LOW;
+  tick(60040, "glitch");
+  pirLevel = HIGH;
+  buttonLevel = HIGH;
+  tick(60050);
+  Serial.input = "ARM IR\nNEC 01 02\n";
+  tick(60080, "movement");
+  tick(60100, "during_tx");
+  if (writes != 1 || !irManager.status().busy || ledLevel != HIGH) return 1;
+  txDone = true;
+  tick(60160, "tx_complete");
+  if (irManager.status().completed != 1) return 2;
+  tick(62080, "periodic");
+  pirLevel = LOW;
+  tick(62081);
+  tick(62111, "quiet");
+  if (ledLevel != LOW) return 3;
+  auto& network = *WebServer::active;
+  network.path = "/api/actuators";
+  network.status = 0;
+  loop();
+  std::cout << "outputs\t" << network.status << "\t0\t0\t" << network.response.value << '\n';
 }

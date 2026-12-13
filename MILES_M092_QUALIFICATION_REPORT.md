@@ -1,0 +1,45 @@
+# M092 · Intégration du firmware ESP32 classique
+
+**PARTIAL · 13 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
+
+[Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
+
+## Décision
+
+Le profil complet est compilé avec la configuration d’exemple. Les essais logiciels passent. L’installation M092, les essais individuels physiques, les mesures Wi-Fi et les 30 minutes réelles restent en attente. Aucun téléversement, aucun accès série, aucune émission physique et aucune modification du câblage pendant cette étape. Les autorisations M091 ne sont pas reprises pour M092. Les mesures antérieures de M091.3 ne sont pas attribuées au nouveau firmware.
+
+## Audit et intégration
+
+Au départ les branches locales et distantes du firmware et de l’API concordaient avec les références de mission. Worktree firmware propre avant inscription de TASK-M092. Les modifications préexistantes du worktree API sont hors périmètre. Aucun changement de M046, du S3, de l’ISO, des travaux de Stan ou du pilote de distance. Le capteur sonore est exclu.
+
+L’ESP32-D0WD-V3 révision 3.1, le bouton et le VL53L3CX ont été identifiés lors des missions précédentes. Le dossier mentionne un DFRobot SEN0378 et un Grove 101020026. La carte porteuse, les références physiques, le type exact de PIR, le montage de la LED et l’appareil IR cible restent à confirmer. Le tableau de raccordement vérifie les ressources logiques. Sa validation électrique finale exige ces informations avant manipulation.
+
+| Périphérique | Résultat logiciel | Réserve physique |
+|---|---|---|
+| Distance GPIO22 SDA, 21 SCL, 16 XSHUT | Corrections de tampon et statuts M091.3 conservés. Indisponibilité I²C et reprise rejouées | Exactitude, répétabilité sur ce build et interférences optiques à mesurer |
+| Bouton GPIO5 | Gestionnaire inchangé, anti-rebond 50 ms, événement et période de 2 s vérifiés | Débranché et relâché peuvent produire la même valeur |
+| PIR GPIO27 | Garde de 60 s, filtre de 30 ms, état initial sans fausse transition, échantillonnage et horodatage distincts | Délai de maintien et sensibilité dépendants de la variante. Une entrée flottante peut produire des niveaux trompeurs |
+| IR GPIO4 | L’ancienne fonction retournait toujours faux. Envoi NEC standard par RMT asynchrone, verrou local, expiration, aucune commande réseau | Porteuse, polarité en sortie, portée et réception par appareil non vérifiées |
+| LED GPIO13 | Remplacement du délai absolu fragile au débordement par un clignotement non bloquant. Priorité aux événements locaux | Polarité, résistance et visibilité à confirmer |
+
+L’ancienne gestion LEDC mélangeait canal et broche. Une seule ressource RMT assure désormais la modulation. IRremote 4.4.1 a été vérifiée séparément à la compilation pour l’envoi NEC. Les attentes actives du chemin d’envoi logiciel motivent l’utilisation de RMT. Le témoin et le diagnostic IR rapportent l’état logique. Ils n’établissent aucune réception ou émission optique.
+
+## Résultats
+
+- Référence M091.3 inchangée, 377/377 contrôles natifs et 12/12 tests synthétiques du collecteur.
+- Candidat M092, 433/433 contrôles natifs et 18/18 tests synthétiques du collecteur. Le total inclut les régressions adaptées au nouveau contrat.
+- Sur doubles, les trois entrées sont servies pendant un envoi RMT simulé. Le bouton change, le PIR reste détecté et la distance reste valide. La fin locale et le retour au repos sont observés. Relecture sans socket des neuf routes et de 19 instantanés du sketch.
+- Compilation propre réussie. Flash utilisée 1 091 260 / 1 310 720 octets (83 %). Variables globales 61 868 / 327 680 octets (18 %). Le tas libre sous charge reste à mesurer.
+- Aucun résultat physique M092. Taux HTTP, P50, P95, P99, maximum, fréquence effective, mémoire libre, durée de reprise Wi-Fi, redémarrages et stabilité de 30 minutes sont **non mesurés**.
+
+## Protocole de reprise
+
+1. Confirmer les références et le câblage hors tension. Identifier un récepteur de l’opérateur avec commande NEC standard documentée et bénigne. Recueillir l’autorisation M092. Vérifier de nouveau la puce et l’image privée avant écriture, puis comparer toute l’application écrite. Vérifier le démarrage sans commande IR.
+2. Sur le montage validé, isoler les stimuli. Pour le bouton, faire trois cycles d’appui et de relâchement, comparer les transitions et la publication périodique. Pour le PIR, attendre au moins 60 s, provoquer trois cycles espacés par un retour au repos réel. Consigner le délai observé, les changements et la fraîcheur. Pour chaque changement électrique nécessaire, débrancher toute alimentation. Désactiver le profil PIR pour une campagne où il est absent.
+3. Pour la distance, utiliser une surface mate et au moins trois positions mesurées depuis la face optique. Relever les séquences distinctes, les statuts, le taux valide, le biais et la dispersion par position. Sans référence mesurée, limiter la conclusion à la répétabilité. Comparer à scène fixe les acquisitions pendant et hors émission IR.
+4. Observer la LED au repos, en mouvement, pendant un appui et hors Wi-Fi. Une commande IR unique exige armement local et code confirmé. Vérifier séparément soumission, fin locale et réaction de la cible. Refaire une série de manipulations combinées, contrôler la progression des trois séquences et rechercher les interruptions.
+5. Avec le [collecteur indépendant](hardware/packages/esp32-classic/hardware_qualification/check_http.py), vérifier les neuf routes, les identités de démarrage et le retour après redémarrage. Isoler dans une campagne dédiée la coupure individuelle autorisée du Wi-Fi de la carte. Garder les erreurs et les délais dépassés. Enfin lancer une campagne d’au moins 1 800 s avec tout le montage, sans coupure planifiée. Conserver les quantiles, les échecs, les niveaux de mémoire, les états invalides, les répétitions et les redémarrages. Une réponse HTTP conforme peut contenir une mesure indisponible.
+
+## Impact sur M046.1
+
+Le décodeur M046 est verrouillé sur dev.1, schéma 1.0 et deux entrées. Il rejettera le profil M092. Ajouter un profil strict dev.2/1.1 avec `motion_01`, `changed_at_ms`, persistance des transitions et statistiques binaires séparées. Conserver le profil précédent, la déduplication et la distinction entre capteurs et sorties. Le [contrat](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) détaille les adaptations.

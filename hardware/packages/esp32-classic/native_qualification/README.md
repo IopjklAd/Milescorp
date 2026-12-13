@@ -3,7 +3,7 @@
 Depuis ce dossier, lancer la campagne complète sous PowerShell avec les outils déjà installés.
 
 ~~~powershell
-.\run_qualification.ps1
+.\run_qualification.ps1 -Firmware ..\MILES_FIRMWARE
 ~~~
 
 Ajouter `-NativeOnly` pour rejouer uniquement les campagnes natives. Les paramètres `-Firmware`, `-OutputRoot`, `-GccBin`, `-Python`, `-ArduinoCli`, `-ArduinoData`, `-ArduinoUser` et `-ArduinoConfig` permettent de changer les chemins. `-OutputRoot` doit désigner un dossier existant et accessible en écriture. Choisir un chemin de sortie court si la chaîne ESP32 atteint la limite de chemins Windows.
@@ -22,7 +22,8 @@ Chaque exécution crée un dossier neuf. Les journaux, les codes de sortie, les 
 | transport | Rejeu du banc historique 88.11 avec les fichiers PWFusion et plateforme ST actuels |
 | extended | PWFusion et plateforme ST actuels, en-têtes ST réels et doubles ST, bus et horloge contrôlables |
 | http | Serveur HTTP, helpers JSON et gestionnaire Wi-Fi réels, doubles WebServer, Wi-Fi et ESP |
-| integration | Sketch réel, gestionnaires, pilote, wrapper et plateforme ST. Frontières simulées pour le cœur ST, Wire, le réseau, le GPIO, l’horloge et les actionneurs |
+| peripherals | Gestionnaires IR, LED et PIR réels, doubles RMT, port série, GPIO et horloge |
+| integration | Sketch réel, gestionnaires, pilote, wrapper et plateforme ST. Frontières simulées pour le cœur ST, Wire, le réseau, le GPIO, l’horloge, le périphérique RMT et le port série |
 
 Les deux bancs de transport se recoupent sur plusieurs invariants. Les taux GCOV doivent être extraits par fichier de production. Les rapports du banc portant sur les callbacks HTTP ne couvrent pas les sockets ni le parseur du serveur WebServer de l’ESP32.
 

@@ -3,13 +3,14 @@
  * ============================================================
  *
  * Ce fichier définit toutes les constantes matérielles du firmware
- * MILES_FIRMWARE version 0.1.0-dev.1.
+ * MILES_FIRMWARE version 0.1.0-dev.2.
  *
  * Broches (ESP32 Dev Module, FQBN esp32:esp32:esp32) :
  *   GPIO4  : Émetteur IR (actionneur, désactivé par défaut)
  *   GPIO5  : Bouton (INPUT_PULLUP, état actif bas)
  *   GPIO13 : LED optionnelle (résistance 330 ohms en série)
  *   GPIO16 : XSHUT du capteur VL53L3CX (actif bas)
+ *   GPIO27 : PIR numérique actif haut
  *   GPIO21 : SCL I²C
  *   GPIO22 : SDA I²C
  *
@@ -31,7 +32,7 @@
 // Nom et version du firmware
 // ---------------------------------------------------------------------------
 static const char FIRMWARE_NAME[]    = "MILES_FIRMWARE";
-static const char FIRMWARE_VERSION[] = "0.1.0-dev.1";
+static const char FIRMWARE_VERSION[] = "0.1.0-dev.2";
 
 // ---------------------------------------------------------------------------
 // Broches GPIO
@@ -70,8 +71,24 @@ static const uint32_t BUTTON_PERIOD_MS = 2000UL;
 // Émetteur IR
 // ---------------------------------------------------------------------------
 static const uint32_t IR_FREQUENCY_HZ = 38000;
-static const uint8_t  IR_LEDC_CHANNEL = 0;
-static const uint8_t  IR_LEDC_RESOLUTION = 8;
+// Full M092 rig. Set to 0 at build time for a rig without PIR.
+#ifndef MILES_PIR_FITTED
+#define MILES_PIR_FITTED 1
+#endif
+static const int PIN_PIR = 27;
+static const uint32_t PIR_WARMUP_MS = 60000;
+static const uint32_t PIR_PERIOD_MS = 2000;
+static const uint32_t PIR_FILTER_MS = 30;
+
+constexpr bool uniquePins() {
+  constexpr int pins[] = {PIN_IR, PIN_BUTTON, PIN_LED, PIN_VL53_XSHUT,
+                          PIN_I2C_SDA, PIN_I2C_SCL, PIN_PIR};
+  for (unsigned i = 0; i < sizeof(pins)/sizeof(int); ++i)
+    for (unsigned j = 0; j < i; ++j)
+      if (pins[i] == pins[j]) return false;
+  return true;
+}
+static_assert(uniquePins(), "Conflicting MILES GPIO assignments");
 
 // ---------------------------------------------------------------------------
 // Serveur HTTP

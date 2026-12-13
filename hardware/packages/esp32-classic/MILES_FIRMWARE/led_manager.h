@@ -1,31 +1,13 @@
-/*
- * MILES_FIRMWARE — Gestionnaire de LED optionnelle
- * ================================================
- *
- * GPIO13 avec résistance 330 ohms en série.
- * La LED est optionnelle et peut ne pas être câblée.
- */
-
-#ifndef MILES_LED_MANAGER_H
-#define MILES_LED_MANAGER_H
-
-#include <Arduino.h>
+#pragma once
 #include "hardware_config.h"
 
 class LedManager {
 public:
-  LedManager();
-
   void begin();
-  void update();
-
-  void setOn(bool on);
-  bool isOn() const { return _on; }
-
+  void update(bool connected, bool motion, bool pressed, bool sending);
+  bool isOn() const { return on; }
 private:
-  bool _on;
-  unsigned long _offAtMs;
-  bool _autoOff;
+  bool on = false;
+  uint32_t lastToggle = 0;
+  bool blink = false;
 };
-
-#endif // MILES_LED_MANAGER_H

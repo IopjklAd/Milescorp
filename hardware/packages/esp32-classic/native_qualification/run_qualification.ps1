@@ -65,6 +65,10 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
     Push-Location $dir
     try {
         $flags = @('-std=c++17','-Wall','-Wextra','--coverage','-I.')
+        if ($Name -eq 'peripherals') {
+            $flags += '-I' + (Join-Path $PSScriptRoot 'http')
+            $flags += '-I' + (Join-Path $PSScriptRoot 'integration')
+        }
         if ($Name -in 'json','spec') { $flags += '-Itests' }
         if ($Name -in 'extended','integration') {
             # Include the supplier interfaces directly, with controlled ST definitions and I2C.
@@ -113,11 +117,13 @@ try {
     Invoke-Campaign transport $transport (@('test_transport.cpp') + $transportUnits) $transportUnits
     Invoke-Campaign extended $transport (@('test_transport_extended.cpp') + $transportUnits) $transportUnits
     Invoke-Campaign http @('http_server.cpp','http_server.h','wifi_manager.cpp','wifi_manager.h','wifi_config.example.h','json_helpers.cpp','json_helpers.h','sensor_types.h','hardware_config.h') @('test_http.cpp','http_server.cpp','wifi_manager.cpp','json_helpers.cpp') @('http_server.cpp','wifi_manager.cpp','json_helpers.cpp')
-    $integration = @('MILES_FIRMWARE.ino','ir_manager.h','led_manager.h','button_manager.cpp','button_manager.h',
+    $peripherals = @('motion_manager.cpp','ir_manager.cpp','led_manager.cpp')
+    Invoke-Campaign peripherals ($peripherals + @('motion_manager.h','ir_manager.h','led_manager.h','sensor_types.h','hardware_config.h')) (@('test_peripherals.cpp') + $peripherals) $peripherals
+    $integration = @('MILES_FIRMWARE.ino','motion_manager.h','motion_manager.cpp','ir_manager.h','led_manager.h','ir_manager.cpp','led_manager.cpp','button_manager.cpp','button_manager.h',
         'vl53l3cx_manager.cpp','vl53l3cx_manager.h','vl53l3cx_pilot.cpp','vl53l3cx_pilot.h',
         'http_server.cpp','http_server.h','wifi_manager.cpp','wifi_manager.h','wifi_config.example.h',
         'json_helpers.cpp','json_helpers.h','sensor_types.h','hardware_config.h')
-    $integrationUnits = @('test_integration.cpp','button_manager.cpp','vl53l3cx_manager.cpp','vl53l3cx_pilot.cpp',
+    $integrationUnits = @('test_integration.cpp','motion_manager.cpp','ir_manager.cpp','led_manager.cpp','button_manager.cpp','vl53l3cx_manager.cpp','vl53l3cx_pilot.cpp',
         'http_server.cpp','wifi_manager.cpp','json_helpers.cpp')
     $integrationUnits += $transportUnits.ForEach({ 'src/miles_vl53/' + $_ })
     Invoke-Campaign integration ($integration + $transport) $integrationUnits @()

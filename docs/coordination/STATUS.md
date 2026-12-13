@@ -395,3 +395,8 @@ Aucun blocage à ce jour.
 - **Correctifs structurants** : `/etc/live/config.conf` porte `LIVE_USERNAME="miles"` (sinon `live-config-getty-generator` écrit `--autologin user`, compte inexistant) ; `MILES_PROVIDER=local` (la valeur `off` mettait le service en boucle) ; le bus USB manquant du `q35` impose `-device qemu-xhci`.
 - **Nettoyage** : 87 scripts one-off supprimés, 33 conservés + `.usb-iso-build/README.md` (chaîne de fabrication et tests) ; `hardware/packages/usb-installer/.usb-iso-build/` ajouté à `.gitignore` (contient une ISO de 792 Mo).
 - **Reste à faire** : écriture physique de la clé et boot sur matériel réel (utilisateur) ; revue indépendante Agent B ; exposition LAN toujours bloquée sur l'audit B.
+
+
+## M092 · 13 décembre 2026 · Modifié-par Codex
+
+ESP32 classique · PARTIAL. Logiciel compilé et tests sur doubles réussis. Les essais physiques sont bloqués avant câblage et téléversement. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md)

@@ -416,3 +416,8 @@ Relire le rapport 20261111 et les preuves, vérifier l'absence d'identifiants da
 ### Prochaine action recommandée
 
 Écrire l'ISO en mode DD, créer la partition de persistance selon le guide §4, booter sur machine réelle (F12/F9/F8), vérifier `mount | grep persistence` puis `miles --setup`. Revue Agent B de `.usb-iso-build/README.md`, du guide et des défauts fail-closed (`DEC-035`).
+
+
+## H-M092 · 13 décembre 2026 · Auteur Codex
+
+TASK-M092 · PARTIAL. Modifications limitées au paquet ESP32 classique, aux rapports et à la coordination. [Preuves](../../MILES_M092_EVIDENCE.md). Avant reprise, confirmer le [plan de raccordement](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md), l’appareil cible et l’autorisation M092. Build privé et qualification physique restent à réaliser.

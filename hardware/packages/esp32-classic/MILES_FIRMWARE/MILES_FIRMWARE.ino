@@ -3,11 +3,11 @@
  * MILES_FIRMWARE — Firmware embarqué MILES pour ESP32 classique
  * =============================================================================
  *
- * Version : 0.1.0-dev.1
+ * Version : 0.1.0-dev.2
  * Cible   : ESP32 Dev Module (FQBN esp32:esp32:esp32)
  * Moniteur série : 115200 bauds
  *
- * Ce firmware communique avec MILES_API v0.2.0 et expose les routes :
+ * Ce firmware requiert une adaptation de M046 et expose les routes :
  *   GET /                    — Page d'accueil (JSON)
  *   GET /api/health          — Santé simplifiée
  *   GET /api/status          — Statut détaillé (compatibilité historique)
@@ -15,7 +15,8 @@
  *   POST /api/echo           — Echo JSON avec validation
  *   GET /api/telemetry       — Télémétrie système
  *   GET /api/capabilities    — Capacités du firmware
- *   GET /api/sensors         — État des capteurs (contrat JSON v1.0)
+ *   GET /api/sensors         — État des capteurs (contrat JSON v1.1)
+ *   GET /api/actuators       — Diagnostic local LED et IR
  *
  * Architecture modulaire :
  *   - hardware_config.h       : Configuration matérielle (broches, constantes)
@@ -50,6 +51,7 @@
 #include "vl53l3cx_manager.h"
 #include "button_manager.h"
 #include "ir_manager.h"
+#include "motion_manager.h"
 #include "led_manager.h"
 
 // ---------------------------------------------------------------------------
@@ -59,6 +61,7 @@ WifiManager     wifiManager;
 HttpServer      httpServer(wifiManager);
 Vl53Manager     vl53Manager;
 ButtonManager   buttonManager;
+MotionManager   motionManager;
 IrManager       irManager;
 LedManager      ledManager;
 
@@ -87,26 +90,27 @@ void setup() {
   Serial.print(F("Version: ")); Serial.println(FIRMWARE_VERSION);
   Serial.print(F("Cible: ESP32 classique (esp32:esp32:esp32)"));
   Serial.println();
-  Serial.println(F("MILES_FIRMWARE 0.1.0-dev.1"));
+  Serial.println(F("MILES_FIRMWARE 0.1.0-dev.2"));
   Serial.println(F("=============================================="));
   Serial.println();
 
   // Initialisation des gestionnaires
+  irManager.begin();
+  ledManager.begin();
   wifiManager.begin();
   httpServer.begin();
   vl53Manager.begin();
   buttonManager.begin();
-  irManager.begin();
-  ledManager.begin();
+  motionManager.begin(MILES_PIR_FITTED);
 
   Serial.println();
   Serial.println(F("MILES_FIRMWARE initialisé."));
   Serial.print(F("Routes HTTP : "));
-  Serial.println(F("/ /api/health /api/status /api/ping /api/echo /api/telemetry /api/capabilities /api/sensors"));
+  Serial.println(F("/ /api/health /api/status /api/ping /api/echo /api/telemetry /api/capabilities /api/sensors /api/actuators"));
   Serial.println(F("Wi-Fi : connexion en cours (non bloquante)"));
   Serial.println(F("VL53L3CX : initialisation sur I²C 0x29"));
   Serial.println(F("Bouton : GPIO5 INPUT_PULLUP (anti-rebond 50 ms)"));
-  Serial.println(F("IR/LED : désactivés par défaut"));
+  Serial.println(F("IR : verrouillé, LED : indicateur local"));
   Serial.println();
 }
 
@@ -114,7 +118,6 @@ void setup() {
 // LOOP
 // ---------------------------------------------------------------------------
 void loop() {
-  unsigned long now = millis();
 
   // 1. Gestion Wi-Fi (connexion, reconnexion, mise à jour infos)
   wifiManager.update();
@@ -122,10 +125,18 @@ void loop() {
   // 2. Gestion des capteurs
   vl53Manager.update();
   buttonManager.update();
+  motionManager.update();
 
   // 3. Gestion des actionneurs
   irManager.update();
-  ledManager.update();
+  const auto& pir = motionManager.lastReading();
+  const auto& button = buttonManager.lastReading();
+  Outputs outputs = irManager.status();
+  ledManager.update(wifiManager.isConnected(), pir.valid && pir.reading,
+                    button.valid && button.reading, outputs.busy);
+  outputs.led = ledManager.isOn();
+  httpServer.setOutputs(outputs);
+  httpServer.setMotionReading(pir);
 
   // 4. Pousser les lectures capteurs vers le serveur HTTP
   DistanceReading dist;

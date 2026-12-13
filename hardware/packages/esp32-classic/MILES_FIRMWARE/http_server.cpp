@@ -25,6 +25,7 @@ void HttpServer::begin() {
   _server.on("/api/capabilities", HTTP_GET, std::bind(&HttpServer::handleCapabilities, this));
   _server.on("/api/sensors", HTTP_GET, std::bind(&HttpServer::handleSensors, this));
 
+  _server.on("/api/actuators", HTTP_GET, std::bind(&HttpServer::handleActuators, this));
   _server.onNotFound(std::bind(&HttpServer::handleNotFound, this));
 
   _server.begin();
@@ -54,7 +55,7 @@ void HttpServer::handleRoot() {
   html += F("<p>Version: "); html += FIRMWARE_VERSION; html += F("</p>");
   html += F("<p>Routes: <a href='/api/health'>/api/health</a>, <a href='/api/status'>/api/status</a>, ");
   html += F("<a href='/api/ping'>/api/ping</a>, <a href='/api/telemetry'>/api/telemetry</a>, ");
-  html += F("<a href='/api/sensors'>/api/sensors</a>, <a href='/api/capabilities'>/api/capabilities</a></p>");
+  html += F("<a href='/api/actuators'>/api/actuators</a>, <a href='/api/sensors'>/api/sensors</a>, <a href='/api/capabilities'>/api/capabilities</a></p>");
   html += F("<p>Uptime: "); html += (millis()); html += F(" ms</p>");
   html += F("</body></html>");
   _server.send(200, F("text/html; charset=utf-8"), html);
@@ -191,12 +192,13 @@ String HttpServer::buildCapabilitiesJson() {
   json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
   json += FIRMWARE_VERSION; json += F("\",");
   json += F("\"capabilities\":[");
-  json += F("\"wifi-sta\",\"http-server\",\"json-api\",\"vl53l3cx-distance\",\"button-digital\",\"ir-emitter\",\"led-output\"");
+  json += F("\"wifi-sta\",\"http-server\",\"json-api\",\"vl53l3cx-distance\",\"button-digital\",\"pir-motion\",\"ir-emitter\",\"led-output\"");
   json += F("],");
-  json += F("\"routes\":[\"/\",\"/api/health\",\"/api/status\",\"/api/ping\",\"/api/echo\",\"/api/telemetry\",\"/api/capabilities\",\"/api/sensors\"],");
-  json += F("\"sensors\":[\"distance_01\",\"button_01\"],");
-  json += F("\"ir_enabled\":false,");
-  json += F("\"led_enabled\":false,");
+  json += F("\"routes\":[\"/\",\"/api/health\",\"/api/status\",\"/api/ping\",\"/api/echo\",\"/api/telemetry\",\"/api/capabilities\",\"/api/sensors\",\"/api/actuators\"],");
+  json += F("\"sensors\":[\"distance_01\",\"button_01\",\"motion_01\"],");
+  json += F("\"ir_enabled\":"); json += _outputs.armed ? "true," : "false,";
+  json += F("\"led_enabled\":true,\"motion_gpio\":"); json += PIN_PIR; json += ",";
+  json += F("\"motion_enabled\":"); json += MILES_PIR_FITTED ? "true," : "false,";
   json += F("\"i2c_addr\":\"0x29\",");
   json += F("\"i2c_freq_hz\":"); json += VL53_I2C_FREQ; json += F(",");
   json += F("\"button_gpio\":"); json += PIN_BUTTON; json += F(",");
@@ -206,10 +208,58 @@ String HttpServer::buildCapabilitiesJson() {
   return json;
 }
 
+void HttpServer::handleActuators() {
+  ++_requestCount;
+  String json = F("{\"led\":{\"commanded_on\":");
+  json += _outputs.led ? "true" : "false";
+  json += F("},\"ir\":{\"armed\":"); json += _outputs.armed ? "true" : "false";
+  json += F(",\"busy\":"); json += _outputs.busy ? "true" : "false";
+  json += F(",\"fault\":"); json += _outputs.fault ? "true" : "false";
+  json += F(",\"submitted\":"); json += _outputs.submitted;
+  json += F(",\"completed_local\":"); json += _outputs.completed;
+  json += F(",\"received\":null}}");
+  _server.send(200, F("application/json"), json);
+}
+
 void HttpServer::handleSensors() {
   _requestCount++;
   String json = buildSensorsJson();
   _server.send(200, F("application/json"), json);
+}
+
+static void appendBinary(String& json, const char* id, const ButtonReading& row,
+                         unsigned long now, const MotionReading* motion) {
+  const bool stale = elapsed_ms(row.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS);
+  const bool usable = row.available && row.valid && !stale;
+  json += F(",{\"id\":\""); json += id;
+  json += F("\",\"type\":\"binary\",\"unit\":\"1\",\"online\":");
+  json += row.available ? "true" : "false";
+  json += F(",\"reading\":");
+  if (usable) json += row.reading;
+  else json += "null";
+  json += F(",\"validity\":\"");
+  json += !row.available ? "unavailable" : stale ? "stale" : row.valid ? "valid" : "invalid";
+  json += F("\",\"sequence\":");
+  if (row.available) json += row.sequence;
+  else json += "null";
+  json += F(",\"sampled_at_ms\":");
+  if (row.available) json += row.sampled_at_ms;
+  else json += "null";
+  json += F(",\"age_ms\":");
+  if (row.available) json += now - row.sampled_at_ms;
+  else json += "null";
+  if (motion) {
+    json += F(",\"changed_at_ms\":");
+    if (row.available && motion->changed) json += motion->changed_at_ms;
+    else json += "null";
+  }
+  json += F(",\"error\":");
+  if (row.error.length()) {
+    json += "\"";
+    json += jsonEscape(row.error);
+    json += "\"";
+  } else json += "null";
+  json += "}";
 }
 
 String HttpServer::buildSensorsJson() {
@@ -227,7 +277,7 @@ String HttpServer::buildSensorsJson() {
       String(esp_random(), HEX);
 
   String json = "{";
-  json += F("\"schema_version\":\"1.0\",");
+  json += F("\"schema_version\":\"1.1\",");
   json += F("\"firmware\":\""); json += FIRMWARE_NAME; json += F(" ");
   json += FIRMWARE_VERSION; json += F("\",");
   json += F("\"device_id\":\""); json += jsonEscape(device_id); json += F("\",");
@@ -285,49 +335,8 @@ String HttpServer::buildSensorsJson() {
   }
   json += F("}");
 
-  // --- Capteur bouton ---
-  json += F(",{");
-  json += F("\"id\":\"button_01\",");
-  json += F("\"type\":\"binary\",");
-  json += F("\"online\":");
-  json += _lastButton.available ? F("true") : F("false");
-  json += F(",");
-  json += F("\"reading\":");
-  if (_lastButton.available && _lastButton.valid && !elapsed_ms(_lastButton.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) {
-    json += _lastButton.reading;
-  } else {
-    json += F("null");
-  }
-  json += F(",");
-  json += F("\"unit\":\"1\",");
-  json += F("\"validity\":\"");
-  if (!_lastButton.available) json += F("unavailable");
-  else if (elapsed_ms(_lastButton.sampled_at_ms, now, SENSOR_STALE_THRESHOLD_MS)) json += F("stale");
-  else if (!_lastButton.valid) json += F("invalid");
-  else json += F("valid");
-  json += F("\",");
-  json += F("\"sequence\":");
-  if (_lastButton.available) json += _lastButton.sequence;
-  else json += F("null");
-  json += F(",");
-  json += F("\"sampled_at_ms\":");
-  if (_lastButton.available) json += _lastButton.sampled_at_ms;
-  else json += F("null");
-  json += F(",");
-  json += F("\"age_ms\":");
-  if (_lastButton.available) json += (now - _lastButton.sampled_at_ms);
-  else json += F("null");
-  json += F(",");
-  json += F("\"error\":");
-  if (_lastButton.error.length() == 0) {
-    json += F("null");
-  } else {
-    json += F("\"");
-    json += jsonEscape(_lastButton.error);
-    json += F("\"");
-  }
-  json += F("}");
-
+  appendBinary(json, "button_01", _lastButton, now, nullptr);
+  appendBinary(json, "motion_01", _lastMotion, now, &_lastMotion);
   json += F("]}");
   return json;
 }

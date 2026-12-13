@@ -127,9 +127,32 @@ Un cycle toutes les 10 s durant 1 800,01 s. Le code de sortie 1 reflète une exp
 
 Sur les 180 relevés, 180 séquences distinctes et croissantes par capteur. Âges maximaux de 2 006 ms pour la distance et 2 001 ms pour le bouton. Tous les statuts de distance valent 0, bouton au repos. Distance de 186 mm au premier cycle, 37 mm au cycle 20 et 185 mm au cycle 76. L’opérateur a confirmé un changement de scène. Les compteurs de tentatives et de reconnexions Wi-Fi sont restés à zéro entre les contrôles de début et de fin, avec le même identifiant de démarrage.
 
-Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
-
 Contrôle distinct après la campagne, à un cycle par seconde pendant 12 s. Les 12 appels à `/api/ping` et les 12 appels à `/api/sensors` ont réussi. L’expiration de la campagne initiale reste comptabilisée.
+
+### Reconnexion après blocage puis déblocage MAC · 13 décembre 2026
+
+Intervention signalée par l’opérateur après la campagne de 30 minutes. Identité de la carte vérifiée localement. Les lectures de `/api/status` et de `/api/sensors` confirment la progression des compteurs et la continuité du même démarrage.
+
+| Observation | Temps de fonctionnement (ms) | Tentatives | Reconnexions |
+| --- | ---: | ---: | ---: |
+| Dernière observation avant la coupure rapportée | 2 172 481 | 0 | 0 |
+| Après déblocage | 2 475 373 | 9 | 1 |
+| Après les 15 cycles stricts | 2 522 069 | 9 | 1 |
+
+La carte était déjà joignable à la première observation après déblocage. Les intervalles entre relevés ne mesurent ni la durée du blocage ni la latence de reconnexion. Aucun relevé pendant le blocage ne permet de conclure sur la continuité des acquisitions à cet instant.
+
+Collecteur strict, code 0, un cycle toutes les 2 s sur 30 s. Aucun redémarrage observé, 120/120 réponses conformes avec un seul Content-Type. Les 15 relevés des deux capteurs sont valides. Distance de 187 à 189 mm, statut natif 0, 15 séquences distinctes. Bouton au repos, 12 séquences distinctes.
+
+| Route | Succès | P50 (ms) | P95 (ms) | Max (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `/` | 15/15 | 184.34 | 280.02 | 280.02 |
+| `/api/health` | 15/15 | 46.73 | 124.28 | 124.28 |
+| `/api/status` | 15/15 | 50.76 | 123.27 | 123.27 |
+| `/api/ping` | 15/15 | 46.03 | 68.85 | 68.85 |
+| `/api/echo` | 15/15 | 48.32 | 106.71 | 106.71 |
+| `/api/telemetry` | 15/15 | 47.45 | 119.45 | 119.45 |
+| `/api/capabilities` | 15/15 | 45.71 | 72.83 | 72.83 |
+| `/api/sensors` | 15/15 | 44.54 | 76.53 | 76.53 |
 
 Les journaux bruts, la configuration, les empreintes des binaires privés et les identifiants réseau restent hors Git.
 

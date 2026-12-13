@@ -2,7 +2,7 @@
 
 Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 et 13 décembre 2026
 
-**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le VL53L3CX a produit des mesures réelles et a repris après redémarrage. Exactitude et absence de cible non établies. Avec les deux capteurs, 959/959 réponses conformes pendant les appuis. Sur 30 minutes, 1 439/1 440 requêtes conformes. Un délai dépassé sur `/api/ping`. Aucun redémarrage détecté. Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
+**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le VL53L3CX a produit des mesures réelles et a repris après redémarrage. Exactitude et absence de cible non établies. Avec les deux capteurs, 959/959 réponses conformes pendant les appuis. Sur 30 minutes, 1 439/1 440 requêtes conformes. Un délai dépassé sur `/api/ping`. Aucun redémarrage détecté. Reconnexion Wi-Fi confirmée sans redémarrage après déblocage MAC, puis 120/120 réponses HTTP conformes.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -48,7 +48,9 @@ Les 180 cycles sur les huit routes ont duré 1 800,01 s. Le collecteur strict a 
 
 Les deux capteurs sont valides sur 180/180 relevés. La variation de distance de 22 à 189 mm inclut un changement de scène confirmé par l’opérateur. Cette campagne vérifie la continuité aux instants observés. Elle ne démontre ni une distance constante ni la réception de chaque publication intermédiaire.
 
-Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
+### Reprise Wi-Fi après filtrage MAC · PASS sur cet essai
+
+Après la campagne de stabilité, l’opérateur a bloqué puis débloqué la carte par filtrage MAC. Le firmware a enregistré neuf tentatives et une reconnexion. L’identifiant de démarrage est resté inchangé et le temps de fonctionnement a continué de progresser. Après rétablissement, les huit routes ont fourni 120 réponses conformes en 30 s. Les deux capteurs sont restés valides sur les 15 relevés. La durée du blocage et le délai entre le déblocage et la reprise ne sont pas mesurés. Cet essai distinct ne modifie pas le bilan des 30 minutes.
 
 ## Limites et risque I²C
 

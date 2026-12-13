@@ -2,7 +2,7 @@
 
 Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 et 13 décembre 2026
 
-**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Restent à qualifier le bouton, le VL53L3CX, leur fonctionnement simultané, la reprise Wi-Fi et la stabilité de 30 minutes.
+**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le test du VL53L3CX est reporté jusqu’à la soudure de ses broches. Les essais simultanés, la reprise Wi-Fi et la stabilité de 30 minutes avec les deux capteurs restent à réaliser.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -26,7 +26,15 @@ La compilation privée a réutilisé la configuration validée en M091.1. Flash 
 - Le 13 décembre 2026, fin du transfert à 38 400 bauds depuis 0x10000. Comparaison indépendante des 1 084 672 octets par `verify-flash` réussie (code 0). Une ligne de reset ROM et les signatures de démarrage MILES et ESP32 classique ont été observées sur 12 secondes.
 - Deux tentatives initiales de connexion HTTP ont expiré avant la collecte. La carte a ensuite répondu au réseau local avec une identité conforme à celle du chargeur. Aucune cause établie pour les deux délais.
 - Sur 16 secondes, huit cycles complets, 64 réponses conformes, aucun redémarrage détecté. Le correctif du double Content-Type est confirmé sur le matériel dans ce périmètre.
-- Distance indisponible sur les huit observations sans valeur inventée. L’entrée bouton à zéro ne prouve pas la présence du bouton. Les essais actifs et la campagne simultanée restent ouverts.
+- Distance indisponible sur les huit observations sans valeur inventée. L’entrée bouton à zéro ne prouve pas la présence du bouton.
+
+### Bouton seul · PASS sur les gestes observés
+
+Au repos, 20 réponses conformes sur 20. Sur les 90,01 secondes de capture active, 664 réponses conformes sur 664, 48 publications consécutives et six transitions correspondant aux trois appuis et relâchements confirmés. Aucun redémarrage détecté. À état constant, publication toutes les 2 000 à 2 014 ms. Âge maximal de 1 999 ms. Aucune transition parasite publiée. Le seuil de filtrage de 50 ms reste à distinguer de la résolution HTTP. La latence maximale observée sur /api/sensors atteint 1 503,49 ms (P95 de 270,51 ms).
+
+### Reprise après préparation du module
+
+Commencer par le VL53L3CX seul, avec des distances de référence mesurées, puis tester le montage simultané. Les statuts natifs, les mesures invalides, l’absence de cible, la récupération après redémarrage et les erreurs I²C restent à observer sur le module réel. Une distance indisponible sur un bus sans capteur ne valide pas ces cas.
 
 ## Limites et risque I²C
 

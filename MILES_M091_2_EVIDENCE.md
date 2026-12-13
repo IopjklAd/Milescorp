@@ -24,7 +24,7 @@ Collecteur Python · 12/12 tests synthétiques. Build privé · code 0, image de
 - Le 13 décembre 2026, fin du transfert à 38 400 bauds depuis 0x10000. Comparaison indépendante des 1 084 672 octets par `verify-flash` réussie (code 0). Une ligne de reset ROM et les signatures de démarrage MILES et ESP32 classique ont été observées sur 12 secondes.
 - Deux tentatives initiales de connexion HTTP ont expiré avant la collecte. La carte a ensuite répondu au réseau local avec une identité conforme à celle du chargeur. Aucune cause établie pour les deux délais.
 - Sur 16 secondes, huit cycles complets, 64 réponses conformes, aucun redémarrage détecté. Le correctif du double Content-Type est confirmé sur le matériel dans ce périmètre.
-- Distance indisponible sur les huit observations sans valeur inventée. L’entrée bouton à zéro ne prouve pas la présence du bouton. Les essais actifs et la campagne simultanée restent ouverts.
+- Distance indisponible sur les huit observations sans valeur inventée. L’entrée bouton à zéro ne prouve pas la présence du bouton.
 
 ### Transfert physique interrompu
 
@@ -66,6 +66,22 @@ Le contrôle exige une seule ligne Content-Type, un média conforme et aucune va
 | `/api/sensors` | 8 | 0 | 72.13 | 88.85 | 88.85 |
 
 Huit séquences consécutives du bouton à zéro, intervalles entre publications de 2 005 à 2 010 ms, âge maximal de 1 657 ms. Aucune acquisition de distance publiée. Ce relevé ne mesure ni les rebonds du contact ni l’exactitude du télémètre.
+
+### Bouton seul · 13 décembre 2026
+
+Le montage du bouton seul et les appuis ont été confirmés par l’opérateur. Le collecteur strict a interrogé `/api/sensors` avec contrôle de l’absence de distance. Avant les appuis, 20 réponses sur 20 indiquent un état valide à 0. La capture active de 90,01 s contient 664 réponses conformes, zéro échec et zéro redémarrage détecté. La distance est restée indisponible sur les deux captures.
+
+| Appui | Séquence appui → relâchement | Horodatages ESP32 (ms) | Durée entre publications (ms) |
+| --- | --- | --- | ---: |
+| 1 | 38 → 39 | 73 823 → 75 639 | 1 816 |
+| 2 | 41 → 42 | 78 972 → 80 859 | 1 887 |
+| 3 | 45 → 47 | 84 959 → 87 342 | 2 383 |
+
+Les 48 publications consécutives (21 à 68) comprennent six transitions, dans l’ordre 0 → 1 → 0 → 1 → 0 → 1 → 0. La séquence 46 republie l’état maintenu. À état constant, les intervalles sont compris entre 2 000 et 2 014 ms. Âge maximal de 1 999 ms. Horodatages croissants à chaque changement de séquence et âge cohérent avec le temps de fonctionnement. Latences HTTP P50 de 49,42 ms, P95 de 270,51 ms et maximum de 1 503,49 ms.
+
+Aucune transition supplémentaire publiée pendant les trois gestes. Le seuil logiciel de 50 ms ne se mesure pas directement par HTTP. La durée entre publications ne mesure pas le délai entre contact électrique et réponse réseau.
+
+Les essais du VL53L3CX et du montage simultané sont reportés en attendant la soudure des broches. Aucun résultat de stabilité de 30 minutes avec les deux capteurs ni de reprise Wi-Fi contrôlée.
 
 Les journaux bruts, la configuration, les empreintes des binaires privés et les identifiants réseau restent hors Git.
 

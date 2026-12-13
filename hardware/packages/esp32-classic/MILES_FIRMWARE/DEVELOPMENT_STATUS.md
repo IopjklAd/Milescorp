@@ -110,7 +110,7 @@ Le firmware avec la configuration Wi-Fi locale a été écrit et vérifié sur l
 
 ## M091.2 · Correctif Content-Type et qualification PARTIAL
 
-Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu natif a réussi 366 vérifications et le collecteur 12 tests synthétiques. Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Restent à qualifier le bouton, le VL53L3CX, leur fonctionnement simultané, la reprise Wi-Fi et la stabilité de 30 minutes.
+Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu natif a réussi 366 vérifications et le collecteur 12 tests synthétiques. Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le test du VL53L3CX est reporté jusqu’à la soudure de ses broches. Les essais simultanés, la reprise Wi-Fi et la stabilité de 30 minutes avec les deux capteurs restent à réaliser.
 
 - [Rapport M091.2](../../../../MILES_M091_2_QUALIFICATION_REPORT.md)
 - [Preuves expurgées](../../../../MILES_M091_2_EVIDENCE.md)

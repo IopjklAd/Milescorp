@@ -100,6 +100,37 @@ Après redémarrage commandé sur COM6, les signatures MILES et ESP32 classique,
 
 En C, 96 réponses sur 100 annoncent une mesure invalide et `reading: null`. Les statuts natifs correspondants sont 7 (66), 1 (26), 14 (2) et 0 (2). Le firmware applique également une borne de 1 à 4 000 mm après contrôle du statut. Les quatre valeurs acceptées au statut 0 sont 131, 45, 56 et 128 mm. Elles ne représentent pas de façon crédible une cible à environ 1 m. Le pilote conserve la première cible. Les traces ne permettent pas d’identifier la surface détectée. Pendant la modification du champ, le statut 12 a également été observé. Au dernier contrôle, une publication invalide sans statut natif a été relevée. L’absence physique de cible ne peut pas être certifiée dans cet espace.
 
+### Deux capteurs · 13 décembre 2026
+
+Le bouton et le VL53L3CX étaient raccordés ensemble. En 120 s, 959/959 réponses strictes de `/api/sensors` et aucun redémarrage détecté. Latence HTTP P50 de 64,67 ms, P95 de 140,78 ms, maximum de 263,89 ms. Le bouton a produit 63 publications consécutives (21 à 83) et six transitions. Les 60 publications de distance portent le statut 0, de 184 à 188 mm, médiane 186 mm. Intervalles observés de 2 016 à 2 043 ms. Les âges maximaux sont de 2 000 ms pour le bouton et 2 018 ms pour le télémètre.
+
+| Appui | Séquences appui → relâchement | Durée publiée (ms) | Acquisitions de distance horodatées pendant le maintien (mm) |
+| --- | --- | ---: | --- |
+| 1 | 44 → 46 | 2 743 | 187 |
+| 2 | 48 → 50 | 3 113 | 186 |
+| 3 | 52 → 54 | 3 359 | 186 et 185 |
+
+### Stabilité stricte · huit routes
+
+Un cycle toutes les 10 s durant 1 800,01 s. Le code de sortie 1 reflète une expiration sur `/api/ping` (TimeoutError, délai de 2 s). Les latences client, en millisecondes, sont calculées sur les succès uniquement. L’échec reste dans le dénominateur.
+
+| Route | Succès | Échecs | P50 | P95 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `/` | 180 | 0 | 196.56 | 308.51 | 522.02 |
+| `/api/health` | 180 | 0 | 51.25 | 97.45 | 301.56 |
+| `/api/status` | 180 | 0 | 51.21 | 85.29 | 443.04 |
+| `/api/ping` | 179 | 1 | 46.00 | 93.48 | 341.81 |
+| `/api/echo` | 180 | 0 | 47.18 | 83.31 | 261.17 |
+| `/api/telemetry` | 180 | 0 | 47.03 | 84.46 | 689.54 |
+| `/api/capabilities` | 180 | 0 | 48.55 | 85.27 | 1146.49 |
+| `/api/sensors` | 180 | 0 | 49.31 | 82.04 | 283.57 |
+
+Sur les 180 relevés, 180 séquences distinctes et croissantes par capteur. Âges maximaux de 2 006 ms pour la distance et 2 001 ms pour le bouton. Tous les statuts de distance valent 0, bouton au repos. Distance de 186 mm au premier cycle, 37 mm au cycle 20 et 185 mm au cycle 76. L’opérateur a confirmé un changement de scène. Les compteurs de tentatives et de reconnexions Wi-Fi sont restés à zéro entre les contrôles de début et de fin, avec le même identifiant de démarrage.
+
+Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
+
+Contrôle distinct après la campagne, à un cycle par seconde pendant 12 s. Les 12 appels à `/api/ping` et les 12 appels à `/api/sensors` ont réussi. L’expiration de la campagne initiale reste comptabilisée.
+
 Les journaux bruts, la configuration, les empreintes des binaires privés et les identifiants réseau restent hors Git.
 
 [Rapport M091.2](MILES_M091_2_QUALIFICATION_REPORT.md)

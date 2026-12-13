@@ -2,7 +2,7 @@
 
 Branche `feature/miles-firmware-v0.1.0` · ESP32 classique · 12 et 13 décembre 2026
 
-**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le VL53L3CX a produit des mesures réelles et a repris après redémarrage. Exactitude et absence de cible non établies. Les essais simultanés, la reprise Wi-Fi et la stabilité de 30 minutes restent à réaliser.
+**PARTIAL.** Application vérifiée intégralement sur la carte. Les huit routes HTTP ont passé le contrôle strict avec un seul Content-Type par réponse (64/64). Deux connexions préalables ont expiré. Bouton seul validé pour trois appuis et trois relâchements. Le VL53L3CX a produit des mesures réelles et a repris après redémarrage. Exactitude et absence de cible non établies. Avec les deux capteurs, 959/959 réponses conformes pendant les appuis. Sur 30 minutes, 1 439/1 440 requêtes conformes. Un délai dépassé sur `/api/ping`. Aucun redémarrage détecté. Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
 
 Référence de départ `6f44fef9292dbe3c5e572e180836d8999948ea81` vérifiée localement et sur GitHub. Inscription de la tâche dans le commit `896f47d32f409a97aa63d7aede798b81cec7b513`.
 
@@ -37,6 +37,18 @@ Au repos, 20 réponses conformes sur 20. Sur les 90,01 secondes de capture activ
 Six captures strictes ont produit 544 réponses conformes sur 547. Les trois échecs sont des délais HTTP dépassés. Pour la cible estimée à moins de 10 cm, la médiane des 17 publications valides est de 60 mm. Pour la cible estimée entre 20 et 30 cm, elle est de 297 mm sur 18 publications valides. Les références approximatives permettent de décrire la répétabilité observée. Elles ne permettent pas de chiffrer l’exactitude.
 
 Après un redémarrage commandé, le capteur a d’abord été signalé absent à 10,38 s puis une mesure valide a été relevée à 19,47 s. Lors de l’essai à environ 1 m, 96 réponses sur 100 indiquent correctement une valeur indisponible pour mesure invalide. Les quatre distances acceptées de 45 à 131 mm sont incohérentes avec la position estimée. Ni la surface détectée ni l’absence de cible ne sont établies. Avant toute conclusion sur la portée, reprendre avec une cible mate, un champ dégagé et des distances mesurées depuis la face optique.
+
+### Fonctionnement simultané · 13 décembre 2026
+
+Sur deux minutes, les trois appuis et les trois relâchements ont été observés dans les 959 réponses strictes de `/api/sensors`. Pendant chaque maintien, le télémètre a publié au moins une acquisition valide. Aucune interruption de publication attribuable aux appuis n’est visible dans cette fenêtre.
+
+### Stabilité HTTP sur 30 minutes · PARTIAL
+
+Les 180 cycles sur les huit routes ont duré 1 800,01 s. Le collecteur strict a renvoyé le code 1 à cause d’un dépassement du délai de 2 s sur `/api/ping`. Les 1 439 réponses acceptées respectent l’unicité de Content-Type et les contrôles de leur route. Aucun redémarrage détecté. Aucun élément ne permet d’attribuer cet échec au firmware ou au réseau.
+
+Les deux capteurs sont valides sur 180/180 relevés. La variation de distance de 22 à 189 mm inclut un changement de scène confirmé par l’opérateur. Cette campagne vérifie la continuité aux instants observés. Elle ne démontre ni une distance constante ni la réception de chaque publication intermédiaire.
+
+Aucune coupure Wi-Fi contrôlée n’a été confirmée. La reprise après perte du réseau reste à qualifier.
 
 ## Limites et risque I²C
 

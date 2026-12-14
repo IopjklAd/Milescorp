@@ -400,3 +400,7 @@ Aucun blocage à ce jour.
 ## M092 · 13 décembre 2026 · Modifié-par Codex
 
 ESP32 classique · PARTIAL. Logiciel compilé et tests sur doubles réussis. Les essais physiques sont bloqués avant câblage et téléversement. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md)
+
+## M092-A · 13 décembre 2026 · Modifié-par Codex
+
+Audit documentaire et logiciel terminé. 25/25 contrôles ciblés. M092 reste PARTIAL, en attente des marquages carte et télémètre, du contrôle du rail 3,3 V et de l’autorisation. [Brochage](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md).

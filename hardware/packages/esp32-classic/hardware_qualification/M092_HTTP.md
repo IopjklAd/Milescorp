@@ -32,3 +32,19 @@ Une requête HTTP lit le cache. Elle ne crée aucune publication. Les acquisitio
 ## Adaptation requise de M046.1
 
 M046 contrôle strictement la version 1.0, dev.1 et deux objets. Il doit donc refuser M092. Introduire un profil séparé 1.1/dev.2 dans le décodeur PC, imposer les trois identifiants uniques et le champ propre au PIR, préserver les null et l’état initial. Propager le dernier changement, les transitions et la fraîcheur au stockage et aux routes. Prévoir une extension de persistance si cet horodatage doit survivre au processus. Séparer les agrégats des deux entrées binaires de même unité. Conserver la déduplication par carte, démarrage, capteur, époque et séquence. Traiter le diagnostic des sorties séparément. Rejouer les profils historiques et nouveaux avant activation. M046 n’a pas été modifiée.
+
+## Complément M092-A · LG 49LF5400-ZB et NEC
+
+Le [manuel répertorié pour le 49LF5400-ZB, page 38](https://www.manualslib.com/manual/3230258/Lg-49lf5400-Zb.html?page=38) associe Volume + à 02 et Marche/Arrêt à 08. Il s’agit de codes de touches, sans garantie du signal IR de chaque variante. Le [répertoire de trames LG](https://gist.github.com/francis2110/8f69843dd57ae07dce80) corrobore les représentations historiques ci-dessous. Le téléviseur de l’opérateur reste à tester.
+
+| Fonction | Adresse et commande NEC logiques | Brut IRremote 4.4.1, bit 0 envoyé en premier | Bits chronologiques affichés MSB en tête |
+|---|---|---|---|
+| Volume +, candidat | 04 et 02 | FD02FB04 | 20DF40BF |
+| Marche/Arrêt, à exclure de l’essai | 04 et 08 | F708FB04 | 20DF10EF |
+| Ancien couple passé littéralement à sendNEC | 20DF et 10 | EF1020DF | FB0408F7 |
+
+Le couple 20DF et 10 mélange deux conventions. L’adresse NEC courte 04 et son complément FB produisent 20 puis DF à l’affichage chronologique. Les octets de Volume + sont 04 FB 02 FD, transmis bit faible en premier. La valeur 20DF passée directement comme adresse à la [fonction IRremote 4.4.1](https://github.com/Arduino-IRremote/Arduino-IRremote/blob/v4.4.1/src/ir_NEC.hpp) est au contraire traitée comme adresse longue. Le gestionnaire série M092 rejette les adresses de quatre chiffres.
+
+Équivalent logiciel de Volume + dans IRremote, `IrSender.sendNEC(0x04, 0x02, 0)`. Le firmware utilise son propre émetteur RMT à 38 kHz. Valeur candidate de la ligne NEC après armement local, `NEC 04 02`. Aucune commande automatique. Ne pas utiliser de commande de mise sous tension comme essai.
+
+Vérification sur cible différée. Si la télécommande d’origine et un récepteur de mesure sont disponibles, comparer d’abord la capture de Volume +. Le module 101020026 est seulement émetteur. Pour l’essai autorisé, relever le niveau initial faible sur le téléviseur allumé, faire un essai unique sans répétition et observer séparément l’affichage du volume et le compteur local. En l’absence de réaction, vérifier le protocole et le matériel avant toute autre tentative. Aucune réception physique M092 démontrée.

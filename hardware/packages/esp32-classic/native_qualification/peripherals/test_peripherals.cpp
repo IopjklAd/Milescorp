@@ -83,6 +83,33 @@ int main() {
   check(pir.lastReading().available && pir.lastReading().sequence == 1, "warmup across wrap");
   pir.begin(true);
   check(!pir.lastReading().available && !pir.lastReading().changed, "restart");
+  // TV NEC vectors on the RMT double only. No device or serial port is opened.
+  sendOk = true;
+  txDone = false;
+  ir.begin();
+  const unsigned before = writes;
+  send("ARM IR\nNEC 20DF 10\n");
+  check(writes == before && !ir.status().armed, "reject legacy 16-bit textual address");
+  send("ARM IR\nNEC 04 02\n");
+  check(writes == before + 1 && ir.status().busy && sent, "one volume-up submission");
+  uint32_t chronological = 0, lsbRaw = 0;
+  bool timing = sent && sent[0].duration0 == 9000 && sent[0].duration1 == 4500;
+  for (unsigned i = 0; sent && i < 32; ++i) {
+    const auto& x = sent[i+1];
+    timing &= x.level0 && !x.level1 && x.duration0 == 560 &&
+              (x.duration1 == 1690 || x.duration1 == 560);
+    const uint32_t bit = x.duration1 == 1690;
+    chronological = (chronological << 1) | bit;
+    lsbRaw |= bit << i;
+  }
+  check(timing && chronological == 0x20DF40BFu && chronological != 0x20DF10EFu,
+        "LG volume up in chronological MSB notation, distinct from power");
+  check(lsbRaw == 0xFD02FB04u, "IRremote 4.4.1 NEC raw value");
+  txDone = true;
+  ir.update();
+  send("NEC 04 02\n");
+  check(ir.status().completed == 1 && !ir.status().armed && writes == before + 1,
+        "local completion consumes arm without repeat");
   std::cout << "PASSED: " << passed << "\nFAILED: " << failed << '\n';
   return failed != 0;
 }

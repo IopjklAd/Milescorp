@@ -175,3 +175,9 @@ Convention :
 | Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
 |---|---|---|---|---|---|
 | TASK-M092 | Trois entrées, LED et IR | BLOCKED | Codex | hardware/packages/esp32-classic, rapports M092 et coordination | PARTIAL · 433 contrôles natifs et 18 tests du collecteur réussis. Références physiques et autorisation M092 en attente. Modifié-par Codex. |
+
+## M092 · Complément électrique et IR
+
+| Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
+|---|---|---|---|---|---|
+| TASK-M092-A | Brochage et encodage LG | DONE | Codex | Documentation, tests natifs ESP32 classique, rapports M092 et coordination | Audit hors tension et hors émission. Modifié-par Codex. |

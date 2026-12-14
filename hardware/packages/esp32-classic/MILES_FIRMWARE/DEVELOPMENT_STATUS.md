@@ -125,3 +125,7 @@ Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu n
 ## M092 · 13 décembre 2026 · Candidat 0.1.0-dev.2
 
 **PARTIAL**. Profil complet compilé pour ESP32 classique avec configuration d’exemple. Trois entrées, diagnostic LED et IR, contrat HTTP 1.1. 433 contrôles natifs et 18 tests synthétiques du collecteur réussis. Aucun essai physique M092. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md) · [Preuves](../../../../MILES_M092_EVIDENCE.md).
+
+## M092-A · Audit hors émission
+
+PIR Grove 101020793, LED verte 220 Ω, bouton R1381B, Grove IR 101020026. [Plan conditionnel](../hardware_qualification/M092_PINOUT.md) et [encodage LG](../hardware_qualification/M092_HTTP.md). Banc de périphériques 25/25. Aucune modification fonctionnelle ni manipulation physique. M092 reste PARTIAL.

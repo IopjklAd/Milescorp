@@ -12,7 +12,7 @@ Le profil complet est compilé avec la configuration d’exemple. Les essais log
 
 Au départ les branches locales et distantes du firmware et de l’API concordaient avec les références de mission. Worktree firmware propre avant inscription de TASK-M092. Les modifications préexistantes du worktree API sont hors périmètre. Aucun changement de M046, du S3, de l’ISO, des travaux de Stan ou du pilote de distance. Le capteur sonore est exclu.
 
-L’ESP32-D0WD-V3 révision 3.1, le bouton et le VL53L3CX ont été identifiés lors des missions précédentes. Le dossier mentionne un DFRobot SEN0378 et un Grove 101020026. La carte porteuse, les références physiques, le type exact de PIR, le montage de la LED et l’appareil IR cible restent à confirmer. Le tableau de raccordement vérifie les ressources logiques. Sa validation électrique finale exige ces informations avant manipulation.
+L’opérateur confirme l’ESP32-D0WD-V3 révision 3.1 avec flash 4 Mo, le bouton R1381B, le PIR Grove 101020793, la LED verte avec résistance de 220 Ω et le Grove IR 101020026. La cible est un téléviseur LG 49LF5400-ZB. La carte porteuse et le télémètre présumé SEN0378 restent à confirmer visuellement. Le [tableau fil à fil](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) précise les vérifications préalables, notamment le tirage de SIG du PIR vers VCC_IN, le rail 3,3 V et la disponibilité de GPIO16.
 
 | Périphérique | Résultat logiciel | Réserve physique |
 |---|---|---|
@@ -32,9 +32,13 @@ L’ancienne gestion LEDC mélangeait canal et broche. Une seule ressource RMT a
 - Compilation propre réussie. Flash utilisée 1 091 260 / 1 310 720 octets (83 %). Variables globales 61 868 / 327 680 octets (18 %). Le tas libre sous charge reste à mesurer.
 - Aucun résultat physique M092. Taux HTTP, P50, P95, P99, maximum, fréquence effective, mémoire libre, durée de reprise Wi-Fi, redémarrages et stabilité de 30 minutes sont **non mesurés**.
 
+## Complément M092-A · Audit électrique et logiciel
+
+Les schémas sont compatibles avec les affectations retenues sous les conditions du plan. Aucune modification fonctionnelle. Les cinq nouvelles assertions sur le double RMT passent dans le banc de périphériques (25/25, dont 20 déjà comptées dans la campagne initiale). Le calcul d’IRremote 4.4.1 a été vérifié séparément sur trois vecteurs. Volume + correspond au candidat 0x20DF40BF dans la convention historique. La trame 0x20DF10EF correspond à Marche/Arrêt. La [table de conversion](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) distingue les formats. Compatibilité de la cible réelle encore ouverte. Aucune commande envoyée.
+
 ## Protocole de reprise
 
-1. Confirmer les références et le câblage hors tension. Identifier un récepteur de l’opérateur avec commande NEC standard documentée et bénigne. Recueillir l’autorisation M092. Vérifier de nouveau la puce et l’image privée avant écriture, puis comparer toute l’application écrite. Vérifier le démarrage sans commande IR.
+1. Confirmer les références et le câblage hors tension. Retenir Volume + sur le LG uniquement après vérification des conditions d’essai, sans utiliser la trame historique de Marche/Arrêt. Recueillir l’autorisation M092. Vérifier de nouveau la puce et l’image privée avant écriture, puis comparer toute l’application écrite. Vérifier le démarrage sans commande IR.
 2. Sur le montage validé, isoler les stimuli. Pour le bouton, faire trois cycles d’appui et de relâchement, comparer les transitions et la publication périodique. Pour le PIR, attendre au moins 60 s, provoquer trois cycles espacés par un retour au repos réel. Consigner le délai observé, les changements et la fraîcheur. Pour chaque changement électrique nécessaire, débrancher toute alimentation. Désactiver le profil PIR pour une campagne où il est absent.
 3. Pour la distance, utiliser une surface mate et au moins trois positions mesurées depuis la face optique. Relever les séquences distinctes, les statuts, le taux valide, le biais et la dispersion par position. Sans référence mesurée, limiter la conclusion à la répétabilité. Comparer à scène fixe les acquisitions pendant et hors émission IR.
 4. Observer la LED au repos, en mouvement, pendant un appui et hors Wi-Fi. Une commande IR unique exige armement local et code confirmé. Vérifier séparément soumission, fin locale et réaction de la cible. Refaire une série de manipulations combinées, contrôler la progression des trois séquences et rechercher les interruptions.

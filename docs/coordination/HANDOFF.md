@@ -421,3 +421,7 @@ Relire le rapport 20261111 et les preuves, vérifier l'absence d'identifiants da
 ## H-M092 · 13 décembre 2026 · Auteur Codex
 
 TASK-M092 · PARTIAL. Modifications limitées au paquet ESP32 classique, aux rapports et à la coordination. [Preuves](../../MILES_M092_EVIDENCE.md). Avant reprise, confirmer le [plan de raccordement](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md), l’appareil cible et l’autorisation M092. Build privé et qualification physique restent à réaliser.
+
+## H-M092-A · 13 décembre 2026 · Auteur Codex
+
+PIR 101020793 sur 3V3 uniquement en liaison directe. Le code historique LG est Marche/Arrêt. Le candidat Volume + a été comparé sur double RMT et par calcul IRremote sans émission. Vérifier la carte, GPIO16, le régulateur, le SEN0378 et le montage hors tension avant toute reprise physique. [Preuves](../../MILES_M092_EVIDENCE.md).

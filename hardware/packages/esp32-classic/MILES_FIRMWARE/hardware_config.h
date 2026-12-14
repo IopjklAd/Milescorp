@@ -8,7 +8,7 @@
  * Broches (ESP32 Dev Module, FQBN esp32:esp32:esp32) :
  *   GPIO4  : Émetteur IR (actionneur, désactivé par défaut)
  *   GPIO5  : Bouton (INPUT_PULLUP, état actif bas)
- *   GPIO13 : LED optionnelle (résistance 330 ohms en série)
+ *   GPIO13 : LED optionnelle (résistance 220 ohms en série sur le banc M092)
  *   GPIO16 : XSHUT du capteur VL53L3CX (actif bas)
  *   GPIO27 : PIR numérique actif haut
  *   GPIO21 : SCL I²C

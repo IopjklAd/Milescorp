@@ -68,3 +68,19 @@ python -B replay_m092.py <dossier-de-resultats-natifs>
 ```
 
 **Aucune preuve physique M092 à ce stade.** Aucun binaire, identifiant, chemin privé, journal réseau brut ou configuration locale à publier.
+
+## M092-A · Vérification croisée hors émission
+
+Base firmware 99b7912bce63eb805d97ec2e9bf8099489d51bd0. Schémas constructeur lus pour SEN0378 V1.0, Grove 101020793 et Grove IR v1.1. Le [plan](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) répertorie les contacts et les conditions. La correction de 330 à 220 Ω porte uniquement sur le commentaire de hardware_config.h. Sorties du préprocesseur GCC identiques avant et après correction. Aucun nouveau build ESP32 revendiqué.
+
+Le banc [test_peripherals.cpp](hardware/packages/esp32-classic/native_qualification/peripherals/test_peripherals.cpp) a été recompilé avec les trois gestionnaires de production, le double Arduino et le double RMT. Résultat ciblé de 25 réussites et zéro échec. Les cinq contrôles ajoutés vérifient le rejet du format d’adresse historique, la soumission unique, les durées et bits chronologiques de Volume +, le mot brut LSB et la fin locale sans répétition. Les autres campagnes du candidat précédent n’ont pas été relancées.
+
+Vérification indépendante avec la fonction computeNECRawDataAndChecksum extraite sans changement de la bibliothèque locale IRremote 4.4.1 et son propre LongUnion.h, compilée avec GCC sur PC. SHA-256 du fichier ir_NEC.hpp local `7c18f4526d868a97dfafeb58671ecb1ece2e3d69e2d6c9769c5f43cfa8fd81db`. Le sens LSB a été vérifié dans NECProtocolConstants et IRSend.hpp. La colonne first affiche les 32 bits successifs dans l’ordre chronologique.
+
+```text
+0004 02 raw=FD02FB04 first=20DF40BF
+0004 08 raw=F708FB04 first=20DF10EF
+20DF 10 raw=EF1020DF first=FB0408F7
+```
+
+Trois comparaisons conformes. Test de calcul et contrôle des symboles avant émission uniquement. Aucun port série, téléversement, signal optique, changement de câblage ou mesure de tension. [Références IR et limites](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md).

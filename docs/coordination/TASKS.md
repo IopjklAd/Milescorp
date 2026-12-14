@@ -193,3 +193,4 @@ Convention :
 | Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
 |---|---|---|---|---|---|
 | TASK-M092-C | Qualification de l’application installée sur le montage à quatre périphériques | DONE | Codex | Rapports et preuves expurgées M092, suivi et coordination | Installation vérifiée, 1 697/1 698 requêtes conformes. Observations au repos publiables. M092 reste PARTIAL. Modifié-par Codex. |
+| TASK-M092-D | Cible proche et transitions des entrées en Wi-Fi | DONE | Codex | Rapports et preuves expurgées M092, suivi et coordination | Cible proche et trois appuis enregistrés. Voir les preuves M092-D. Modifié-par Codex. |

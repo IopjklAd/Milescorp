@@ -146,3 +146,73 @@ Protocole proposé à l’opérateur pendant la fenêtre, cible mate vers 20 à 
 ### Bilan des trois fenêtres
 
 1 697 succès sur 1 698 requêtes (99,94 %). 709 réponses capteurs. Aucune valeur périmée observée, aucun changement de démarrage détecté à l’intérieur des fenêtres. Les contrôles de progression n’ont signalé ni collision ni inversion. Le diagnostic IR est resté désarmé, sans défaut ni envoi sur les 709 réponses actionneurs. Les pauses entre fenêtres sont exclues. Ces relevés discontinus ne constituent pas la campagne de 30 minutes à cinq périphériques.
+
+## M092-D · 14 décembre 2026 · Cibles et mouvements
+
+Base locale et distante vérifiée `74e622f55d996b590de342ccb36015d801a5a366`. Même application dev.2, aucun nouveau téléversement. Le montage à quatre périphériques est conservé, sans IR. L’opérateur signale une première cible à environ 10 cm et confirme les gestes demandés (trois appuis puis passages devant le PIR). La deuxième position est annoncée à environ 27 cm à la règle, maximum disponible, avec incertitude non quantifiée. L’opérateur confirme avoir vu la LED verte s’allumer et s’éteindre avec le bouton et le PIR. Capture HTTP directe par le même collecteur strict que pour M092-C, avec alternance capteurs et actionneurs. Les états du PIR, du bouton et du télémètre proviennent d’une réponse commune.
+
+Durée entre les départs de la première et de la dernière requête, 240,127 s. Temps de fonctionnement aux lectures des capteurs de 827937 à 1067905 ms. 1234 succès sur 1234 requêtes. Les quantiles suivent la convention de M092-C.
+
+| Route | Succès / essais | P50 (ms) | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|
+| `/api/actuators` | 617 / 617 | 69,74 | 185,86 | 426,36 | 711,84 |
+| `/api/sensors` | 617 / 617 | 133,15 | 506,44 | 755,4 | 946,92 |
+
+| Entrée | Publications distinctes | Relectures | Séquences | Âge max (ms) |
+|---|---:|---:|---|---:|
+| Distance | 132 | 485 | 16729 à 21595 | 2012 |
+| Bouton | 123 | 494 | 413 à 535 | 2000 |
+| PIR | 132 | 485 | 391 à 523 | 2030 |
+
+**Distance** — 127 publications valides de 144 à 398 mm, médiane 159 mm, écart type descriptif 69,18 mm. Intervalle médian de 2024 ms entre les publications observées. Déduplication par couple séquence et horodatage. Le pilote incrémente sa séquence d’acquisition même entre deux publications. Une répétition HTTP ne représente pas une nouvelle mesure.
+
+**Transitions** — temps de fonctionnement en ms suivi du nouvel état logique. Le premier état de chaque entrée est exclu des transitions. Les durées portent sur les niveaux publiés, sans mesure du délai entre geste et détection.
+
+- Bouton, 924119 → 1, 927222 → 0, 928072 → 1, 931277 → 0, 931848 → 1, 934731 → 0.
+- PIR, 839501 → 0, 848615 → 1, 852670 → 0, 881711 → 1, 884268 → 0, 888337 → 1, 891070 → 0, 894327 → 1, 899400 → 0, 901325 → 1, 905078 → 0, 907627 → 1, 913301 → 0, 916837 → 1, 921943 → 0, 935827 → 1, 944457 → 0, 957950 → 1, 960392 → 0, 972058 → 1, 977865 → 0, 982060 → 1, 984548 → 0, 1011486 → 1, 1018781 → 0, 1022106 → 1, 1034113 → 0, 1037243 → 1, 1043527 → 0, 1045491 → 1, 1050390 → 0, 1053581 → 1.
+
+**Coexistence** — 267 réponses avec mouvement et distance valide, 25 avec appui et distance valide. Commande LED active sur 292 diagnostics sur 617. Pour limiter le décalage entre routes, seuls les diagnostics immédiatement encadrés par deux lectures identiques du couple bouton et PIR sont comparés. L’ordre LED correspond au OU logique des deux entrées dans 578 cas sur 578. L’IR est resté désarmé, sans envoi ni défaut. Aucun redémarrage détecté, aucune valeur périmée observée.
+
+### Interprétation et limites
+
+| Fenêtre relative | Réponses capteurs | Publications de distance valides / distinctes | Min / médiane / max (mm) | Écart type descriptif (mm) |
+|---|---:|---:|---|---:|
+| 0 à moins de 120 s, cible proche | 313 | 60 / 60 | 144 / 151 / 162 | 3,90 |
+| 180 s à la fin, cible éloignée | 152 | 31 / 31 | 274 / 284 / 302 | 6,72 |
+
+Les deux fenêtres sont choisies après observation, avec déduplication séparée. Le déplacement et la stabilisation restent dans le bilan global. Sur 617 réponses de distance, 612 valides au statut 0 et cinq invalides masquées. À +153,913 s le statut natif est 7, puis 4 à +158,803, +160,520, +160,870 et +167,557 s. La médiane augmente de 133 mm entre fenêtres. Une cible estimée à 10 cm ne permet ni d’attribuer un biais de 51 mm au capteur, ni de justifier un étalonnage. La dispersion peut inclure des mouvements de la scène.
+
+Les trois appuis durent 3 103, 3 205 et 2 883 ms, séparés de 850 et 571 ms de relâchement. Aucun front supplémentaire publié. Les séquences bouton sont continues. Les gestes ne suivent pas exactement les durées proposées. Cette observation est compatible avec le filtrage, sans mesure électrique des rebonds.
+
+Le PIR est déjà actif au début et actif à la fin. Entre les deux, 15 cycles complets observés, de 2 442 à 12 007 ms à l’état haut. Les temps de changement sont cohérents avec les fronts observés. La séquence 509 n’a pas été lue entre 508 et 510. Il est impossible d’attribuer chaque cycle à un passage précis. Aucun appel n’a capturé bouton et PIR actifs au même instant.
+
+### Interruption Wi-Fi individuelle · fenêtre séparée
+
+L’opérateur confirme le blocage puis le déblocage individuel par MAC, sans horodatage fourni. Surveillance pendant 204,747 s entre les premiers et derniers départs. Une requête capteurs puis une requête de statut par tour, statut omis si les capteurs ne répondent pas. Les échecs restent dans les dénominateurs. Les quantiles de latence portent sur les succès.
+
+| Route | Succès / essais | P50 (ms) | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|
+| `/api/sensors` | 170 / 187 | 229,74 | 549,22 | 707,61 | 1 903,52 |
+| `/api/status` | 170 / 170 | 71,11 | 248,33 | 601,53 | 668,00 |
+
+- Une expiration isolée à +82,029 s, suivie d’une réponse sans changement du compteur de reconnexions. Cause indéterminée.
+- Dernière réponse capteurs avant la série d’échecs à +139,481 s. Seize expirations consécutives, délai configuré à 2 s. Première réponse capteurs reçue à +174,379 s. Écart de 34,898 s entre réceptions. Le délai propre de reconnexion après déblocage ne peut pas être isolé.
+- Compteur de reconnexions passé de 0 à 1. Identifiant de démarrage inchangé. Temps de fonctionnement encadrant la coupure de 1 221 893 à 1 256 782 ms. Les séquences ont progressé de 697 pour la distance, 18 pour le bouton et 21 pour le PIR. Les lectures intermédiaires ne sont pas connues. Trente-deux réponses de statut avec compteur à 1, aucun nouvel échec pendant les 30 s de surveillance après reprise.
+- Tas libre de 209 228 à 209 728 octets. Quatre réponses de distance invalides et masquées (deux statuts 4, un 7 et un 12). Aucune entrée périmée observée. La scène n’est pas contrôlée pendant cet essai. Les 17 expirations sont comptabilisées séparément des mesures à connexion nominale.
+
+### Série à la règle · trois positions approximatives
+
+L’opérateur indique environ 27 cm au maximum, puis 20 cm après correction de la position de la cible, puis 10 cm. Il confirme avoir déplacé la cible pendant l’essai intermédiaire. Les fenêtres sont sélectionnées a posteriori d’après les paliers et la chronologie déclarée. Les bornes de début sont incluses et les bornes de fin exclues. Aucune synchronisation externe ne date les gestes à la seconde.
+
+Sur 240,007 s, 368/368 réponses conformes de `/api/sensors`. Latences de 237,55 ms à la médiane, 576,98 ms au P95, 792,96 ms au P99 et 997,20 ms au maximum. Sur 124 publications distinctes de distance, 122 sont valides. Deux lectures invalides avec valeur nulle sont conservées dans le bilan, à +70,771 s (statut 4) et +162,374 s (statut 12). Âge maximal de la distance 2 016 ms. Aucun redémarrage détecté ni valeur périmée observée.
+
+| Fenêtre (s) | Position déclarée | Réponses | Publications distinctes valides | Min / médiane / max (mm) | Écart type (mm) | Médiane moins repère (mm) |
+|---|---|---:|---:|---|---:|---:|
+| 0 à 50 | ≈ 270 mm | 77 | 26 | 281 / 301,5 / 320 | 16,86 | +31,5 |
+| 75 à 105 | Avant correction, position inconnue | 46 | 15 | 234 / 239 / 241 | 2,68 | — |
+| 120 à 140 | ≈ 200 mm, après correction | 30 | 10 | 212 / 214 / 216 | 1,18 | +14 |
+| 170 à la fin | ≈ 100 mm | 108 | 35 | 99 / 100 / 101 | 0,47 | 0 |
+
+Le palier à 239 mm précède le repositionnement confirmé. Il est exclu du calcul à 200 mm. L’écart entre les deux paliers intermédiaires ne mesure donc pas une dérive du télémètre. Les intervalles de mouvement et d’attente hors tableau sont inclus dans le bilan global. Les écarts types descriptifs utilisent les publications distinctes avec diviseur N. Les écarts aux repères sont indicatifs, l’incertitude de la règle et du positionnement reste inconnue.
+
+**Alternance à surveiller.** Au repère de 270 mm, les 26 publications sont toutes valides au statut 0. La séquence progresse de 41 à chacun des 25 intervalles. Les 13 séquences paires vont de 281 à 287 mm (médiane 284), les 13 impaires de 316 à 320 mm (médiane 318). La médiane globale tombe entre ces deux groupes. Après correction à 200 mm les médianes par parité sont de 213 et 215 mm, puis de 100 et 100 mm à 100 mm. La corrélation constatée dans les publications n’établit pas le comportement de chaque acquisition interne. À reproduire avec cible fixe, géométrie contrôlée et journalisation locale des acquisitions avant tout ajustement. Aucune compensation ajoutée.

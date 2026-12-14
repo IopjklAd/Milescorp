@@ -4,6 +4,23 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-D · 14 décembre 2026 · Résultats sur cible et après coupure
+
+**PARTIAL**. Les trois entrées réagissent sur le montage à quatre périphériques. La LED verte a été vue allumée puis éteinte lors des essais du bouton et du PIR. Aucun changement de programme, de branchement ni d’étalonnage réalisé par cette étape. Les [preuves M092-D](MILES_M092_EVIDENCE.md) complètent les observations de démarrage M092-C.
+
+| Essai | Résultat et réserve |
+|---|---|
+| Relevé simultané de 240 s | 1 234/1 234 requêtes réussies sur les routes capteurs et actionneurs. Trois entrées par réponse capteurs. Aucune valeur périmée ni redémarrage détecté |
+| Bouton | Trois appuis et trois relâchements, sans transition supplémentaire publiée. 25 réponses avec appui et distance valide |
+| PIR | 15 cycles complets observés pendant l’ensemble des gestes, dont les déplacements de cible. 267 réponses avec mouvement et distance valide. Impossible d’attribuer chaque cycle à un geste particulier |
+| LED | Confirmation visuelle par l’opérateur et concordance logique sur les 578 diagnostics comparables. Pas de mesure du délai optique |
+| VL53L3CX | Retour de valeurs valides face à la cible. 612 réponses valides sur 617 pendant la première capture. Cinq lectures invalides correctement masquées. La dispersion et une alternance entre publications demandent investigation |
+| Interruption Wi-Fi individuelle | Reprise sans redémarrage, compteur de reconnexions passé de 0 à 1. Écart de 34,898 s entre deux réponses capteurs. 16 expirations consécutives et une expiration isolée sur la fenêtre dédiée, 340 succès sur 357 essais |
+
+**Mesures à la règle** — les repères sont approximatifs. Médiane de 100 mm vers 10 cm (35 publications) et de 214 mm vers 20 cm (10 publications après repositionnement). Le premier palier intermédiaire à 239 mm est conservé dans la chronologie et exclu de la comparaison à 20 cm, l’opérateur ayant corrigé la position. Vers 27 cm, deux groupes alternent avec des médianes de 284 et 318 mm. La répétabilité varie avec la scène. L’exactitude reste à qualifier. Les 368 interrogations de cette série ont réussi, y compris deux réponses avec distance invalide masquée.
+
+**Reste à faire** — confirmer la disponibilité de GPIO16 et la capacité du rail 3,3 V avant d’ajouter l’émetteur hors tension. Réception sur le LG, coexistence pendant l’émission IR et stabilité de 30 minutes à cinq périphériques restent ouvertes. Aucun essai IR effectué. Les relevés précédents sont conservés ci-dessous avec leurs conditions initiales.
+
 ## Décision M092-C · 14 décembre 2026
 
 **Installation vérifiée, qualification physique partielle.** L’opérateur a confirmé le montage à quatre périphériques et autorisé le téléversement sans émission IR. Le contrôle intégral de l’application a réussi. Le firmware a redémarré et exposé les trois entrées du schéma 1.1 en Wi-Fi. Le nouveau profil reste un candidat de développement.

@@ -412,3 +412,7 @@ Le SEN0378 est confirmé. [Plan de préparation](../../hardware/packages/esp32-c
 ## M092-C · 14 décembre 2026 · Modifié-par Codex
 
 **PARTIAL**. Installation vérifiée sur ESP32 classique, IR débranché. Neuf routes atteintes et une expiration sur 1 698 requêtes. Les trois entrées sont présentes mais aucune distance valide sur 709 observations. Aucune transition binaire enregistrée. Reprendre avec stimuli confirmés. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-D · 14 décembre 2026 · Modifié-par Codex
+
+**PARTIAL**. Trois appuis et relâchements, cycles PIR, LED confirmée visuellement et reprise après blocage Wi-Fi individuel. Médianes de 100 et 214 mm vers 10 et 20 cm après positionnement. Premier palier intermédiaire exclu après correction de la cible par l’opérateur. Alternance à étudier vers 27 cm. IR et stabilité à cinq périphériques en attente. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

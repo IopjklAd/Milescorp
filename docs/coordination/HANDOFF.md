@@ -429,3 +429,7 @@ PIR 101020793 sur 3V3 uniquement en liaison directe. Le code historique LG est M
 ## H-M092-B · 14 décembre 2026 · Auteur Codex
 
 Références des périphériques confirmées, aucun fil raccordé au départ. Ne pas redemander les références des capteurs. Vérifier la disponibilité de GPIO16 et la capacité du régulateur de la carte avant alimentation du montage complet. Installation et tests physiques M092 restent à autoriser et à exécuter.
+
+## H-M092-C · 14 décembre 2026 · Auteur Codex
+
+Base 0a126e2, suivi et [preuves](../../MILES_M092_EVIDENCE.md) actualisés dans le commit de cette entrée. Application dev.2 privée installée et vérifiée intégralement, sans modification de source. Inutile de la réécrire pour poursuivre les mesures. Un délai HTTP dépassé, 709 distances masquées (codes 4 ou 7), bouton et PIR au repos. Reprendre une capture synchronisée sur cible mate avec trois appuis, trois passages et contrôle visuel de la LED. Prévoir ensuite une coupure individuelle autorisée du Wi-Fi. Laisser l’IR débranché tant que la disponibilité de GPIO16 et le budget du régulateur ne sont pas établis. Raccordements hors tension, émission supervisée à autoriser séparément puis campagne complète de 30 minutes. M046 reste inchangé et incompatible avec le contrat 1.1.

@@ -408,3 +408,7 @@ Audit documentaire et logiciel terminé. 25/25 contrôles ciblés. M092 reste PA
 ## M092-B · 14 décembre 2026 · Modifié-par Codex
 
 Le SEN0378 est confirmé. [Plan de préparation](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) disponible. M092 reste PARTIAL, sans nouveau téléversement ni essai sur carte.
+
+## M092-C · 14 décembre 2026 · Modifié-par Codex
+
+**PARTIAL**. Installation vérifiée sur ESP32 classique, IR débranché. Neuf routes atteintes et une expiration sur 1 698 requêtes. Les trois entrées sont présentes mais aucune distance valide sur 709 observations. Aucune transition binaire enregistrée. Reprendre avec stimuli confirmés. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

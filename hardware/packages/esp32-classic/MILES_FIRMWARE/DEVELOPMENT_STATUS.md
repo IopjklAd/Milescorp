@@ -133,3 +133,7 @@ PIR Grove 101020793, LED verte 220 Ω, bouton R1381B, Grove IR 101020026. [Plan 
 ## M092-B · 14 décembre 2026
 
 SEN0378 confirmé par l’opérateur. [Plan et étapes hors tension](../hardware_qualification/M092_PINOUT.md) actualisés. Aucune modification du firmware. Réserves sur GPIO16 et la capacité du rail 3V3 avant démarrage.
+
+## M092-C · 14 décembre 2026
+
+**PARTIAL**. Candidat 0.1.0-dev.2 installé et vérifié sur ESP32 classique. Neuf routes accessibles, 1 697/1 698 requêtes conformes. Trois entrées présentes. Les 709 observations du télémètre sont invalides et masquées. Stabilisation PIR observée. Bouton et PIR au repos. Restent les stimuli confirmés, la reprise après interruption Wi-Fi individuelle, l’IR et les 30 minutes sur banc complet. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md) · [Preuves](../../../../MILES_M092_EVIDENCE.md).

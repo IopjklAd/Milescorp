@@ -187,3 +187,9 @@ Convention :
 | Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
 |---|---|---|---|---|---|
 | TASK-M092-B | Raccordement depuis une carte hors tension et sans périphérique | DONE | Codex | Plan M092, suivi, rapport, preuves et coordination | Tableau complet avec ordre des étapes et réserves de mise sous tension. Modifié-par Codex. |
+
+## M092 · Essais sur carte du 14 décembre 2026
+
+| Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
+|---|---|---|---|---|---|
+| TASK-M092-C | Qualification de l’application installée sur le montage à quatre périphériques | DONE | Codex | Rapports et preuves expurgées M092, suivi et coordination | Installation vérifiée, 1 697/1 698 requêtes conformes. Observations au repos publiables. M092 reste PARTIAL. Modifié-par Codex. |

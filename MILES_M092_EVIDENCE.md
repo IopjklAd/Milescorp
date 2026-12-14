@@ -90,3 +90,59 @@ Trois comparaisons conformes. Test de calcul et contrôle des symboles avant ém
 L’opérateur confirme le SEN0378 et un départ carte hors tension sans périphérique. Comparaison des sources de M091.3 (ab4eabc) avec M092-A (4988575). Les affectations des six GPIO historiques sont inchangées. Aucun écart sur les gestionnaires du bouton et du VL53L3CX ni sur son pilote embarqué. GPIO27 est ajouté pour le PIR. Le [tableau](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) précise l’ordre et distingue la broche GPIO1 du capteur de la console série.
 
 Mise à jour documentaire uniquement. Les contrôles portent sur les affectations, les liaisons et le diff. Ni nouvelle compilation, ni test physique, ni confirmation de la capacité en courant du régulateur. Le verdict matériel reste PARTIAL.
+
+## M092-C · 14 décembre 2026 · Installation et banc à quatre périphériques
+
+### Identification et contrôle de l’image
+
+Référence du firmware et du suivi avant installation, `0a126e2db81a74e3f00dfdb20bcca097754ec6ae` sur la branche autorisée, identique en local et à distance. API au même commit que dans l’audit initial, modifications locales préservées. Pas de modification du code embarqué pour cette étape. L’opérateur a confirmé le câblage du SEN0378, du bouton, du PIR et de la LED. IR débranché.
+
+- Avant écriture, trois réponses de l’ancienne application sur le banc. Bouton et distance valides. Ce contrôle identifie la cible et ne qualifie pas M092.
+- Compilation propre sur ESP32 classique avec le cœur 4.0.0 et la configuration privée. Occupation de 1 091 260 / 1 310 720 octets de programme et 61 868 / 327 680 octets de variables globales. Image applicative de 1 091 424 octets.
+- Premier contrôle des sources interrompu par la prise en compte de fichiers générés. Après séparation des sorties de compilation, concordance des 99 entrées suivies, de l’en-tête local et des empreintes SHA-256 des trois copies de l’image privée. Somme de contrôle et empreinte interne valides. Partition d’application inchangée à `0x10000`, capacité `0x140000`.
+- Autorisation explicite. Démarrage normal lors de la synchronisation automatique, passage manuel en BOOT. Contrôle de l’identité sur COM6, ESP32-D0WD-V3 révision 3.1, flash 4 Mo. Deux échecs au premier bloc à 38 400 bauds (code 2, zéro bloc accepté). Deux diagnostics sans données série. À 115 200 bauds, identité reconfirmée, premier bloc différent de l’image attendue avant transfert.
+- 89 blocs écrits et vérifiés à 115 200 bauds, blocs de 12 288 octets sauf le dernier. Comparaison indépendante par `esptool verify-flash` sur toute la longueur du binaire, code de sortie 0. Ni chargeur ni table de partitions réécrits. Une ligne de reset ROM, messages du candidat et de la cible classique observés, puis retour HTTP. Aucune commande IR.
+
+### Méthode et démarrage
+
+Appels directs depuis Windows avec les fonctions strictes du [collecteur](hardware/packages/esp32-classic/hardware_qualification/check_http.py), indépendamment de M046. Identité contrôlée localement. Chaque fenêtre conserve les erreurs. Les durées indiquent l’écart entre les départs de la première et de la dernière requête. P50 par médiane, P95 et P99 par rang supérieur sur les succès uniquement, en ms. Sur 40 observations le P99 est le maximum. Les temps HTTP incluent le transport et ne mesurent pas la latence entre le geste et la lecture du GPIO.
+
+Premier passage de 80,635 s, 40 tours. 359 succès sur 360 (99,72 %). Seul échec à +1,018 s sur `/api/health`, délai de 2 s dépassé. P50 globale 77,03 ms, P95 360,23 ms, P99 532,24 ms, maximum 560,65 ms. Tas libre observé entre 209 244 et 212 876 octets, dernière observation 209 568. Temps de fonctionnement aux lectures des capteurs de 19 019 à 98 625 ms.
+
+| Route | Succès / essais | P50 | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|
+| `/` | 40 / 40 | 77,60 | 221,32 | 554,47 | 554,47 |
+| `/api/actuators` | 40 / 40 | 68,83 | 291,78 | 523,99 | 523,99 |
+| `/api/capabilities` | 40 / 40 | 83,32 | 224,93 | 505,31 | 505,31 |
+| `/api/echo` | 40 / 40 | 72,13 | 165,32 | 266,56 | 266,56 |
+| `/api/health` | 39 / 40 | 72,69 | 174,07 | 229,62 | 229,62 |
+| `/api/ping` | 40 / 40 | 68,20 | 196,82 | 309,45 | 309,45 |
+| `/api/sensors` | 40 / 40 | 195,18 | 477,81 | 536,42 | 536,42 |
+| `/api/status` | 40 / 40 | 77,48 | 414,33 | 560,65 | 560,65 |
+| `/api/telemetry` | 40 / 40 | 81,12 | 360,96 | 365,87 | 365,87 |
+
+Les 40 réponses capteurs contiennent les trois entrées. PIR indisponible sur 20 réponses puis 20 publications valides à zéro. Première publication à 60 198 ms, séquence 1 sans horodatage de changement. Bouton au repos sur 40 réponses pour 39 publications distinctes. Distance invalide sur 40 publications (22 statuts 4 et 18 statuts 7). LED commandée éteinte sur 40 réponses.
+
+Deuxième fenêtre de 65,411 s au repos, 248/248 succès sur les routes capteurs et actionneurs. Les 124 réponses capteurs contiennent 33 publications bouton et 34 PIR, toutes au repos. Intervalle médian de 2 008 ms entre deux publications consécutives pour chacune des entrées binaires. Âges maximaux de 1 997 ms pour le bouton et 1 995 ms pour le PIR. Les 124 publications de distance observées sont invalides (48 statuts 4, 76 statuts 7), âge maximal 32 ms. La séquence passe de 2 171 à 3 489 en 65 110 ms de temps capteur. Les incréments entre interrogations ne donnent pas accès au contenu des acquisitions intermédiaires.
+
+Le pilote nomme les statuts 4 `OUTOFBOUNDS_FAIL` et 7 `WRAP_TARGET_FAIL`. La valeur JSON reste nulle pour les lectures invalides. Ces statuts ne suffisent pas à déterminer la cause physique.
+
+### Fenêtre de contrôle des entrées et sorties
+
+Durée 210,48 s. Les requêtes capteurs puis actionneurs se succèdent. Leurs instants d’observation diffèrent. Les 1 090 requêtes ont abouti.
+
+| Route | Succès / essais | P50 | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|
+| `/api/actuators` | 545 / 545 | 69,26 | 235,42 | 337,88 | 929,83 |
+| `/api/sensors` | 545 / 545 | 140,07 | 496,22 | 596,25 | 734,34 |
+
+- Bouton, 106 publications distinctes, âge maximal 2 000 ms. Aucun appui observé.
+- PIR, 106 publications distinctes, âge maximal 1 998 ms. Aucun mouvement signalé.
+- Distance, 545 publications distinctes, âge maximal 41 ms. Aucune réponse valide sur 545. Répartition des lectures par code natif, 293 fois le statut 4, 252 fois le statut 7.
+- LED commandée éteinte sur les 545 réponses.
+
+Protocole proposé à l’opérateur pendant la fenêtre, cible mate vers 20 à 30 cm, trois appuis de 2 s séparés de 3 s, trois passages espacés devant le PIR et observation de la LED. Ni la cible ni les gestes ne sont confirmés pendant cette fenêtre. Aucun changement de niveau enregistré. Aucun délai de réaction physique ne peut être calculé. Les séquences bouton 116 à 221 et PIR 86 à 191 sont continues. Intervalles médians de 2 007 et 2 010 ms respectivement. Aucune distance valide pour étudier une variation ou une interférence.
+
+### Bilan des trois fenêtres
+
+1 697 succès sur 1 698 requêtes (99,94 %). 709 réponses capteurs. Aucune valeur périmée observée, aucun changement de démarrage détecté à l’intérieur des fenêtres. Les contrôles de progression n’ont signalé ni collision ni inversion. Le diagnostic IR est resté désarmé, sans défaut ni envoi sur les 709 réponses actionneurs. Les pauses entre fenêtres sont exclues. Ces relevés discontinus ne constituent pas la campagne de 30 minutes à cinq périphériques.

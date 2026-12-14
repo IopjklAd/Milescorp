@@ -1,10 +1,28 @@
 # M092 · Intégration du firmware ESP32 classique
 
-**PARTIAL · 13 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
+**PARTIAL · 14 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
-## Décision
+## Décision M092-C · 14 décembre 2026
+
+**Installation vérifiée, qualification physique partielle.** L’opérateur a confirmé le montage à quatre périphériques et autorisé le téléversement sans émission IR. Le contrôle intégral de l’application a réussi. Le firmware a redémarré et exposé les trois entrées du schéma 1.1 en Wi-Fi. Le nouveau profil reste un candidat de développement.
+
+Sur trois fenêtres, **1 697 requêtes conformes sur 1 698** (99,94 %). Les neuf routes ont répondu. Une expiration sur `/api/health` à 2 s reste inexpliquée. Sur les succès, toutes routes et fenêtres confondues, P50 de 81,57 ms, P95 de 381,23 ms, P99 de 566,98 ms et maximum de 929,83 ms. Les requêtes capteurs et actionneurs dominent ce total. Voir les [preuves par fenêtre et par route](MILES_M092_EVIDENCE.md).
+
+| Fonction | Observation réelle | Réserve |
+|---|---|---|
+| SEN0378 | 709 lectures invalides sur 709, dont 363 statuts 4 et 346 statuts 7. Valeurs masquées et séquences en progression | Anomalie à reproduire avec cible confirmée. Impossible de conclure sur la cause, l’exactitude ou la répétabilité |
+| Bouton | Repos à zéro et publications périodiques | Appuis, relâchements et anti-rebond physiques à vérifier. Le repos ne prouve pas la continuité du contact |
+| PIR | Stabilisation puis premier état à zéro à 60 198 ms. Publications périodiques | Détection, maintien et retour au repos à vérifier |
+| LED | Commande éteinte sur les 709 lectures de diagnostic | Pas de confirmation visuelle |
+| Émetteur | Débranché, aucune commande | Réception LG, émission et coexistence optique non testées |
+
+Aucun geste confirmé pendant la capture. Les tests de stimulation restent ouverts. La simultanéité observée couvre la publication des trois entrées et le service des diagnostics. Aucun redémarrage détecté dans les fenêtres. La reprise après le reset de fin de transfert est observée. La coupure Wi-Fi individuelle et la stabilité de 30 minutes à cinq périphériques restent à réaliser.
+
+**Prochaine étape** — synchroniser une nouvelle capture avec la mise en place d’une cible mate, les appuis et les passages devant le PIR. Conserver l’IR débranché. Avant toute extension, confirmer le modèle du module, la disponibilité de GPIO16 et la marge du régulateur 3,3 V. Tout changement de raccordement se fait hors tension. Les sections antérieures ci-dessous décrivent les étapes logicielles et leur protocole.
+
+## Décision initiale · 13 décembre 2026
 
 Le profil complet est compilé avec la configuration d’exemple. Les essais logiciels passent. L’installation M092, les essais individuels physiques, les mesures Wi-Fi et les 30 minutes réelles restent en attente. Aucun téléversement, aucun accès série, aucune émission physique et aucune modification du câblage pendant cette étape. Les autorisations M091 ne sont pas reprises pour M092. Les mesures antérieures de M091.3 ne sont pas attribuées au nouveau firmware.
 
@@ -24,7 +42,7 @@ L’opérateur confirme l’ESP32-D0WD-V3 révision 3.1 avec flash 4 Mo, le bout
 
 L’ancienne gestion LEDC mélangeait canal et broche. Une seule ressource RMT assure désormais la modulation. IRremote 4.4.1 a été vérifiée séparément à la compilation pour l’envoi NEC. Les attentes actives du chemin d’envoi logiciel motivent l’utilisation de RMT. Le témoin et le diagnostic IR rapportent l’état logique. Ils n’établissent aucune réception ou émission optique.
 
-## Résultats
+## Résultats logiciels · avant installation
 
 - Référence M091.3 inchangée, 377/377 contrôles natifs et 12/12 tests synthétiques du collecteur.
 - Candidat M092, 433/433 contrôles natifs et 18/18 tests synthétiques du collecteur. Le total inclut les régressions adaptées au nouveau contrat.
@@ -36,7 +54,7 @@ L’ancienne gestion LEDC mélangeait canal et broche. Une seule ressource RMT a
 
 Les schémas sont compatibles avec les affectations retenues sous les conditions du plan. Aucune modification fonctionnelle. Les cinq nouvelles assertions sur le double RMT passent dans le banc de périphériques (25/25, dont 20 déjà comptées dans la campagne initiale). Le calcul d’IRremote 4.4.1 a été vérifié séparément sur trois vecteurs. Volume + correspond au candidat 0x20DF40BF dans la convention historique. La trame 0x20DF10EF correspond à Marche/Arrêt. La [table de conversion](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) distingue les formats. Compatibilité de la cible réelle encore ouverte. Aucune commande envoyée.
 
-## Protocole de reprise
+## Protocole de qualification · progression indiquée en tête
 
 1. Suivre l’ordre du plan M092-B depuis une carte hors tension et sans périphérique, puis contrôler le câblage et l’alimentation. Retenir Volume + sur le LG uniquement après vérification des conditions d’essai, sans utiliser la trame historique de Marche/Arrêt. Recueillir l’autorisation M092. Vérifier de nouveau la puce et l’image privée avant écriture, puis comparer toute l’application écrite. Vérifier le démarrage sans commande IR.
 2. Sur le montage validé, isoler les stimuli. Pour le bouton, faire trois cycles d’appui et de relâchement, comparer les transitions et la publication périodique. Pour le PIR, attendre au moins 60 s, provoquer trois cycles espacés par un retour au repos réel. Consigner le délai observé, les changements et la fraîcheur. Pour chaque changement électrique nécessaire, débrancher toute alimentation. Désactiver le profil PIR pour une campagne où il est absent.

@@ -84,3 +84,9 @@ Vérification indépendante avec la fonction computeNECRawDataAndChecksum extrai
 ```
 
 Trois comparaisons conformes. Test de calcul et contrôle des symboles avant émission uniquement. Aucun port série, téléversement, signal optique, changement de câblage ou mesure de tension. [Références IR et limites](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md).
+
+## M092-B · 14 décembre 2026 · Vérification du plan de raccordement
+
+L’opérateur confirme le SEN0378 et un départ carte hors tension sans périphérique. Comparaison des sources de M091.3 (ab4eabc) avec M092-A (4988575). Les affectations des six GPIO historiques sont inchangées. Aucun écart sur les gestionnaires du bouton et du VL53L3CX ni sur son pilote embarqué. GPIO27 est ajouté pour le PIR. Le [tableau](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) précise l’ordre et distingue la broche GPIO1 du capteur de la console série.
+
+Mise à jour documentaire uniquement. Les contrôles portent sur les affectations, les liaisons et le diff. Ni nouvelle compilation, ni test physique, ni confirmation de la capacité en courant du régulateur. Le verdict matériel reste PARTIAL.

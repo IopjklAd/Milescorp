@@ -425,3 +425,7 @@ TASK-M092 · PARTIAL. Modifications limitées au paquet ESP32 classique, aux rap
 ## H-M092-A · 13 décembre 2026 · Auteur Codex
 
 PIR 101020793 sur 3V3 uniquement en liaison directe. Le code historique LG est Marche/Arrêt. Le candidat Volume + a été comparé sur double RMT et par calcul IRremote sans émission. Vérifier la carte, GPIO16, le régulateur, le SEN0378 et le montage hors tension avant toute reprise physique. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-B · 14 décembre 2026 · Auteur Codex
+
+Références des périphériques confirmées, aucun fil raccordé au départ. Ne pas redemander les références des capteurs. Vérifier la disponibilité de GPIO16 et la capacité du régulateur de la carte avant alimentation du montage complet. Installation et tests physiques M092 restent à autoriser et à exécuter.

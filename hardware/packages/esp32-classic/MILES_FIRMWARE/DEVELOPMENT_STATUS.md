@@ -129,3 +129,7 @@ Le serveur laisse le core WebServer produire l’unique Content-Type. Le rejeu n
 ## M092-A · Audit hors émission
 
 PIR Grove 101020793, LED verte 220 Ω, bouton R1381B, Grove IR 101020026. [Plan conditionnel](../hardware_qualification/M092_PINOUT.md) et [encodage LG](../hardware_qualification/M092_HTTP.md). Banc de périphériques 25/25. Aucune modification fonctionnelle ni manipulation physique. M092 reste PARTIAL.
+
+## M092-B · 14 décembre 2026
+
+SEN0378 confirmé par l’opérateur. [Plan et étapes hors tension](../hardware_qualification/M092_PINOUT.md) actualisés. Aucune modification du firmware. Réserves sur GPIO16 et la capacité du rail 3V3 avant démarrage.

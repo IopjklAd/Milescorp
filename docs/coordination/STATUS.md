@@ -404,3 +404,7 @@ ESP32 classique · PARTIAL. Logiciel compilé et tests sur doubles réussis. Les
 ## M092-A · 13 décembre 2026 · Modifié-par Codex
 
 Audit documentaire et logiciel terminé. 25/25 contrôles ciblés. M092 reste PARTIAL, en attente des marquages carte et télémètre, du contrôle du rail 3,3 V et de l’autorisation. [Brochage](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md).
+
+## M092-B · 14 décembre 2026 · Modifié-par Codex
+
+Le SEN0378 est confirmé. [Plan de préparation](../../hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) disponible. M092 reste PARTIAL, sans nouveau téléversement ni essai sur carte.

@@ -181,3 +181,9 @@ Convention :
 | Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
 |---|---|---|---|---|---|
 | TASK-M092-A | Brochage et encodage LG | DONE | Codex | Documentation, tests natifs ESP32 classique, rapports M092 et coordination | Audit hors tension et hors émission. Modifié-par Codex. |
+
+## M092 · Plan du banc confirmé le 14 décembre 2026
+
+| Tâche | Objet | État | assigned-to | Fichiers autorisés | Résultat attendu |
+|---|---|---|---|---|---|
+| TASK-M092-B | Raccordement depuis une carte hors tension et sans périphérique | DONE | Codex | Plan M092, suivi, rapport, preuves et coordination | Tableau complet avec ordre des étapes et réserves de mise sous tension. Modifié-par Codex. |

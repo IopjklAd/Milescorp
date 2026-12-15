@@ -441,3 +441,7 @@ Base 74e622f, résultats détaillés dans les [preuves](../../MILES_M092_EVIDENC
 ## H-M092-E · 15 décembre 2026 · Auteur Codex
 
 Base 72b2016. Code P25 et commande locale, instrumentation bouton, lanceurs, tests et [preuves](../../MILES_M092_EVIDENCE.md). Le build de diagnostic et la variante portable initiale ont le même numéro dev.2. Vérifier la présence de button_diag dans la télémétrie. Contrôler le contact entre P5 et GND et la masse commune hors tension. Recueillir l’autorisation du nouveau téléversement, vérifier la carte et l’image, comparer niveaux et compteurs pendant des appuis courts avant tout essai Volume +. Ne pas attribuer une réception au LG sans constat visuel. Garder la campagne de 30 minutes distincte des relevés incomplets.
+
+## H-M092-F · 15 décembre 2026 · Auteur Codex
+
+Base 97d8f07. Le diagnostic P25 est désormais installé, comparaison intégrale réussie après reprises série. Ne pas réécrire pour poursuivre le diagnostic. Examiner hors tension le trajet P5, le contact et le retour GND. L’IR est resté désarmé. Reprendre le test fonctionnel après détection d’appuis puis valider séparément la réaction du LG et les 30 minutes à cinq périphériques. [Preuves](../../MILES_M092_EVIDENCE.md).

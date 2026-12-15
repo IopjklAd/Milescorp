@@ -258,3 +258,52 @@ Le diagnostic expose les échantillons de la boucle, les fronts bruts, les trans
 Les profils partagent des tests. Le collecteur a réussi 19/19 tests synthétiques. Le rejeu hors ligne a réussi pour chaque profil sur les neuf routes et 19 instantanés capteurs, avec vérification distincte des diagnostics et des sorties.
 
 Construction privée propre du profil portable avec `-XshutGpio 25 -VolumeTest`. Programme 1 091 840 / 1 310 720 octets (83 %), globales 61 932 / 327 680 (18 %). Application de 1 092 000 octets. Vérifications réussies sur les 99 entrées sources et la configuration locale, les options actives, les deux partitions, les copies de l’image, sa somme de contrôle et son empreinte interne. La présence du diagnostic dans le fichier a été vérifiée indépendamment du numéro de version.
+
+## M092-F · 15 décembre 2026 · Relevé après recâblage
+
+Départ sur `97d8f072c5518ec1260d9a03b4e5264a6a26dea0` en local et à distance. Le premier relevé utilise la variante portable P25 du 14 décembre. Le diagnostic ajouté dans M092-E est absent de la télémétrie de cette application. COM6 détecté sur le PC, sans ouverture du port. Interrogation directe en Wi-Fi du même ESP32 depuis le collecteur strict, sans commande IR.
+
+- Sur 160,109 s entre départs de requêtes, 1 218/1 218 réponses conformes. 374 réponses capteurs, 374 diagnostics de sortie et 374 télémétries, plus 16 requêtes sur chacune des six autres routes. Aucun changement de démarrage détecté. Les 374 mesures de distance lues sont valides.
+- Bouton à zéro sur 374 réponses. Les 80 publications distinctes couvrent toutes les séquences 21 à 100. Intervalles de 2 000 à 2 025 ms, médiane 2 010 ms. La continuité des séquences et l’absence de niveau appuyé excluent une publication intermédiaire manquée dans cet intervalle. Une impulsion brute trop courte ou absente reste possible.
+- PIR indisponible sur 41 lectures puis valide sur 333, dont 164 à 1 et 169 à 0. Le firmware commande la LED allumée sur 167 diagnostics et éteinte sur 207. Sur les diagnostics immédiatement encadrés par deux lectures identiques et valides des entrées binaires, 149 commandes actives pendant une détection et 155 commandes inactives au repos. Les requêtes successives ne sont pas simultanées.
+- L’opérateur ne voit aucune réaction de la LED au mouvement ni au bouton. Le niveau commandé ne prouve ni la tension sur P13 ni le courant dans la diode. La masse commune, les contacts de la plaque, la polarité et les liaisons sont des pistes à contrôler hors tension. Aucune panne matérielle précise établie par ces seules observations.
+- IR désarmé sur tous les diagnostics, zéro soumission et zéro fin locale, sans défaut signalé. Aucun test de réception LG pendant cette fenêtre.
+
+### LED raccordée à P13
+
+L’opérateur a identifié le fil de LED sur P15 au lieu de P13 puis confirmé la correction. La reprise de l’allumage au mouvement confirme le retour de la fonction témoin avec le PIR. Le temps de fonctionnement au début de la deuxième fenêtre était de 386 262 ms. Cette trace ne démontre pas de cycle d’alimentation entre les deux séries.
+
+- Deuxième série de 165,234 s, 1 329/1 329 requêtes conformes sur neuf routes. Aucune réinitialisation détectée dans la fenêtre. Distance valide sur 408/409 réponses, une lecture masquée de statut 7.
+- Le bouton reste à zéro dans les 409 réponses, sur les 83 publications distinctes de séquence 193 à 275 sans lacune. Intervalles de 2 000 à 2 025 ms, médiane 2 009 ms. L’opérateur indique que la LED réagit au mouvement et ne réagit pas au bouton. Le nombre exact d’appuis réalisés n’est pas confirmé.
+- PIR actif sur 218 réponses et au repos sur 191. LED commandée active 221 fois sur 409 diagnostics. Les 371 diagnostics encadrés par deux lectures binaires identiques concordent (201 allumages, 170 extinctions). Le PIR peut masquer un geste sur le témoin. En revanche, la lecture indépendante du bouton reste à zéro. Aucun envoi IR enregistré.
+
+Le mauvais raccordement initial du témoin explique l’absence de réaction visible au PIR. Il ne suffit pas à expliquer le défaut du bouton.
+
+### Remplacement des câbles du bouton
+
+L’opérateur signale le remplacement des fils et confirme avoir appuyé pendant cette capture, sans réaction visible. Le branchement direct sans rail n’a pas été confirmé séparément. Temps de fonctionnement à la première lecture de 686 833 ms. Sur 130,454 s, 1 041/1 041 requêtes conformes. Les 321 réponses capteurs présentent une distance valide et un bouton à zéro. Les 66 publications de bouton, de 342 à 407, sont consécutives. Intervalles de 2 000 à 2 023 ms, médiane 2 012 ms. Aucun appui filtré publié, aucune commande IR soumise.
+
+### Installation du diagnostic après autorisation
+
+L’opérateur a autorisé le téléversement du diagnostic P25 et signalé le mode BOOT prêt. Recontrôle des 99 entrées sources, du profil portable, de la table des partitions, des empreintes et du marqueur de diagnostic de l’image de 1 092 000 octets. Même ESP32-D0WD-V3 révision 3.1 avec 4 Mo sur COM6. Aucun changement de programme depuis le commit de référence.
+
+Transfert à 115 200 bauds de la seule application à partir de `0x10000`. Premier échec à `0x22000` récupéré à la seconde tentative. Arrêts après 7 puis 14 blocs. Le diagnostic direct ROM avec le chargeur déjà actif a renvoyé une erreur de longueur de données lors de la configuration SPI. L’identification par le chargeur actif a confirmé la puce et la flash. Le flux série s’est interrompu à `0x3a000`. Regroupement par quatre pour réduire les reconnexions, puis interruption à `0xfa000` après 78 blocs. Reprise avec saut des blocs déjà conformes et contrôle des 89 blocs. Cause des interruptions série non établie.
+
+Comparaison indépendante de toute l’image par `esptool verify-flash` terminée avec code 0. Un reset ROM et les bandeaux classique, dev.2, GPIO25 et portable ont été observés. Retour Wi-Fi avec `button_diag`, GPIO5, XSHUT 25 et mode portable confirmé.
+
+### Diagnostic actif avec gestes confirmés
+
+Le relevé direct en Wi-Fi dure 180,475 s entre les départs de la première et de la dernière requête. L’opérateur confirme avoir réalisé la série demandée de trois appuis de deux secondes, sans réaction visible du témoin au bouton.
+
+| Contrôle | Observation |
+|---|---|
+| HTTP | 1 434/1 434 réponses conformes, neuf routes. Aucun changement de démarrage détecté |
+| Échantillonnage interne | 1 081 lectures au premier diagnostic et 10 664 au dernier, soit 9 583 lectures supplémentaires. Intervalle maximal depuis le démarrage de 112 ms |
+| GPIO5 | Niveau haut, zéro front brut, zéro appui et zéro relâchement filtrés. État stable 0 |
+| Bouton HTTP | 442 lectures, 91 publications distinctes, séquences 10 à 100 sans lacune, médiane des intervalles 2 008 ms |
+| PIR | 102 lectures de stabilisation, puis 217 actives et 123 au repos |
+| LED | 216 commandes actives et 226 inactives. 309 diagnostics encadrés par deux états binaires valides identiques, tous concordants |
+| Distance | 434 lectures valides et 8 invalides masquées. Six statuts 7 et deux sans statut natif exposé |
+| IR | Zéro soumission, aucune fin locale, aucun armement ni défaut observé |
+
+**Conclusion** — aucun niveau bas n’a été échantillonné pendant cette campagne. La cadence observée suffit pour détecter un niveau bas continu de deux secondes. L’anti-rebond et la fréquence de consultation HTTP ne peuvent expliquer l’absence de fronts bruts. Le défaut se situe au niveau de la lecture de GPIO5 ou en amont. L’observation ne permet pas de choisir entre liaison, contact, masse, erreur de broche ou entrée défaillante. Sans appui détecté, le geste Volume + ne peut pas être armé.

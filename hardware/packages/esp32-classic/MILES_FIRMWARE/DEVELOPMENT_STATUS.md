@@ -145,3 +145,7 @@ SEN0378 confirmé par l’opérateur. [Plan et étapes hors tension](../hardware
 ## M092-E · 15 décembre 2026
 
 **PARTIAL**. Profil portable P25 installé le 14 décembre. Signalement d’un bouton à zéro le 15 décembre. Le diagnostic de télémétrie est compilé et vérifié hors carte. 466/466 tests natifs par profil et 19/19 tests synthétiques. Aucun nouveau téléversement à ce stade. Qualification du bouton, réception LG et stabilité du montage complet en attente. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-F · 15 décembre 2026
+
+**PARTIAL**. Diagnostic P25 installé et vérifié. Réaction LED au PIR rétablie sur P13. Bouton en échec, zéro front brut sur GPIO5 au terme de 10 664 lectures malgré les appuis. Réception LG et stabilité complète en attente. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

@@ -4,6 +4,16 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-F · Diagnostic matériel du 15 décembre 2026
+
+**PARTIAL**. La LED verte était raccordée à P15. Le retour sur P13 a rétabli la réaction au mouvement, confirmée par l’opérateur. Le remplacement des câbles du bouton n’a pas rétabli sa lecture.
+
+Le diagnostic P25 a été téléversé après autorisation. La comparaison intégrale des 1 092 000 octets a réussi malgré plusieurs interruptions série. Le firmware a redémarré et les neuf routes ont répondu.
+
+**Échec de la qualification du bouton.** Sur 10 664 échantillons depuis le démarrage, aucun front brut sur GPIO5, y compris pendant les appuis confirmés. Intervalle maximal entre lectures de 112 ms. Le niveau d’entrée reste haut avant filtrage. Ce constat est indépendant des mouvements du PIR et de la cadence des requêtes HTTP. Le composant ou le raccordement précis en cause reste à isoler.
+
+Les [preuves](MILES_M092_EVIDENCE.md) conservent les essais avant et après correction du témoin, les reprises série et les compteurs. Aucun envoi IR pendant ces essais. Réception LG et stabilité du montage complet pendant 30 minutes restent à qualifier. Les mentions d’attente d’autorisation dans les sections précédentes décrivent la situation avant M092-F.
+
 ## M092-E · P25 et diagnostic du bouton · 15 décembre 2026
 
 **PARTIAL**. La variante portable a été installée et contrôlée le 14 décembre après le déplacement de XSHUT de GPIO16 à P25. Les neuf routes ont répondu, avec une expiration sur 288 requêtes. Le 15 décembre, avant instrumentation, les sources et l’image locale concordaient avec le dossier du téléversement. Le profil actif attend un geste local en deux temps pour tenter un unique Volume + par démarrage.

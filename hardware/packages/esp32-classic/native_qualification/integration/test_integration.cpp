@@ -76,6 +76,20 @@ int main() {
   tick(10405);
   distanceMm = 486;
   tick(10406, "recovered");
+#if MILES_VOLUME_TEST
+  // A serial command must have no effect in the portable sketch.
+  Serial.input = "ARM IR\nNEC 04 08\n";
+  buttonLevel = HIGH;
+  tick(49000); tick(49050);
+  buttonLevel = LOW;
+  tick(53500); tick(53550);
+  buttonLevel = HIGH;
+  tick(58500); tick(58550);
+  if (!irManager.status().armed || writes) return 4;
+  buttonLevel = LOW;
+  tick(59500); tick(59550);
+  if (!irManager.status().armed || writes) return 5;
+#endif
   tick(59999, "warming");
   tick(60000);
   tick(60030, "rest");
@@ -90,6 +104,10 @@ int main() {
   tick(60080, "movement");
   tick(60100, "during_tx");
   if (writes != 1 || !irManager.status().busy || ledLevel != HIGH) return 1;
+#if MILES_VOLUME_TEST
+  for (int i=0; i<32; ++i)
+    if (sent[i+1].duration1 != ((0xFD02FB04u >> i & 1) ? 1690u : 560u)) return 6;
+#endif
   txDone = true;
   tick(60160, "tx_complete");
   if (irManager.status().completed != 1) return 2;
@@ -99,6 +117,10 @@ int main() {
   tick(62111, "quiet");
   if (ledLevel != LOW) return 3;
   auto& network = *WebServer::active;
+  network.path = "/api/telemetry";
+  network.status = 0;
+  loop();
+  std::cout << "diagnostics\t" << network.status << "\t0\t0\t" << network.response.value << '\n';
   network.path = "/api/actuators";
   network.status = 0;
   loop();

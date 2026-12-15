@@ -8,9 +8,14 @@ class IrManager {
 public:
   void begin();
   void update();
+  void updateVolumeTest(const ButtonReading& button, bool connected);
   Outputs status() const { return out; }
 
 private:
+  enum class Gesture { WaitRelease, Idle, Hold, Confirm, Tap, Spent };
+  Gesture gesture = Gesture::WaitRelease;
+  uint32_t gestureAt = 0;
+  void pollTransmission(uint32_t now);
   Outputs out;
   rmt_data_t symbols[34] = {};
   uint32_t armedAt = 0, startedAt = 0, lineAt = 0;

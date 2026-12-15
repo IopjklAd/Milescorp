@@ -194,3 +194,4 @@ Convention :
 |---|---|---|---|---|---|
 | TASK-M092-C | Qualification de l’application installée sur le montage à quatre périphériques | DONE | Codex | Rapports et preuves expurgées M092, suivi et coordination | Installation vérifiée, 1 697/1 698 requêtes conformes. Observations au repos publiables. M092 reste PARTIAL. Modifié-par Codex. |
 | TASK-M092-D | Cible proche et transitions des entrées en Wi-Fi | DONE | Codex | Rapports et preuves expurgées M092, suivi et coordination | Cible proche et trois appuis enregistrés. Voir les preuves M092-D. Modifié-par Codex. |
+| TASK-M092-E | Lever les réserves de raccordement XSHUT et IR | BLOCKED | Codex | Configuration, sketch, gestionnaires bouton et IR, télémétrie HTTP et essai local Volume + autorisé, construction, essais, brochage, suivi, rapports et coordination | P25 installé, diagnostic bouton compilé. Validation physique et nouvel accord de téléversement en attente. Modifié-par Codex. |

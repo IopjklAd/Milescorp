@@ -14,5 +14,7 @@ constexpr int LOW=0, HIGH=1, OUTPUT=1;
 extern uint32_t fakeTime;
 extern int resetLevel;
 inline unsigned long millis() { return fakeTime; }
-inline void pinMode(int,int) {}
-inline void digitalWrite(int,int v) { resetLevel=v; }
+inline int resetOutput = -1;
+inline int resetPin = -1;
+inline void pinMode(int pin,int mode) { resetOutput = mode==OUTPUT ? pin : -1; }
+inline void digitalWrite(int pin,int v) { resetPin=pin; resetLevel=v; }

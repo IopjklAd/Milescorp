@@ -13,7 +13,7 @@ for row in Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
     if name in runs:
         raise ValueError(f"duplicate response: {name}")
     runs[name] = (int(status), int(resets), int(measurements),
-                  json.loads(body, parse_constant=reject_constant) if name == "outputs" else
+                  json.loads(body, parse_constant=reject_constant) if name in ("outputs", "diagnostics") else
                   json.loads(body, parse_constant=reject_constant)["sensors"])
 
 passed = failed = 0
@@ -34,7 +34,7 @@ def button(name):
     return runs[name][3][1]
 
 
-check(len(runs) == 20 and all(row[0] == 200 for row in runs.values()), "all sketch requests served")
+check(len(runs) == 21 and all(row[0] == 200 for row in runs.values()), "all sketch requests served")
 check(all(sensor["validity"] == "unavailable" for sensor in runs["startup"][3]), "startup cache")
 check(button("button_first")["reading"] == 0 and button("button_first")["sequence"] == 1, "first released publication")
 check(distance("distance_first")["reading"] == 315 and distance("distance_first")["range_status"] == 0
@@ -63,6 +63,16 @@ check(button("during_tx")["reading"] == 0 and motion("during_tx")["reading"] == 
 check(motion("tx_complete")["sequence"] == 2, "no publication from HTTP request")
 check(motion("periodic")["sequence"] == 3 and motion("periodic")["changed_at_ms"] == 60080, "resample without edge")
 check(motion("quiet")["reading"] == 0 and motion("quiet")["changed_at_ms"] == 62111, "PIR return to rest")
+diag = runs["diagnostics"][3]["button_diag"]
+portable = "--portable" in sys.argv
+pin = int(sys.argv[sys.argv.index("--xshut")+1]) if "--xshut" in sys.argv else 16
+check(diag["gpio"] == 5 and diag["xshut_gpio"] == pin and diag["volume_test"] is portable,
+      "actual compiled button profile")
+check(diag["stable_pressed"] == 0 and diag["raw_level"] == 1, "released and raw high")
+check(diag["presses"] == diag["releases"] == (3 if portable else 1)
+      and diag["raw_edges"] == diag["presses"] * 2, "filtered and raw event counts")
+check(diag["samples"] > diag["raw_edges"] and diag["sampled_at_ms"] == 62121 == runs["diagnostics"][3]["uptime_ms"]
+      and diag["max_gap_ms"] >= 8000, "sampling clock and gap")
 out = runs["outputs"][3]
 check(out["ir"]["completed_local"] == 1 and out["ir"]["received"] is None and
       not out["led"]["commanded_on"], "local completion only")

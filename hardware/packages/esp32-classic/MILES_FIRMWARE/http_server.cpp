@@ -175,7 +175,20 @@ void HttpServer::handleTelemetry() {
   json += F("\"uptime_ms\":"); json += uptime; json += F(",");
   json += F("\"uptime\":\""); json += uptime; json += F("\",");
   json += F("\"free_heap\":"); json += ESP.getFreeHeap(); json += F(",");
-  json += F("\"simulated\":false");
+  json += F("\"button_diag\":{\"gpio\":"); json += PIN_BUTTON;
+  json += F(",\"xshut_gpio\":"); json += PIN_VL53_XSHUT;
+  json += F(",\"volume_test\":"); json += MILES_VOLUME_TEST ? "true" : "false";
+  json += F(",\"raw_level\":"); json += _buttonDiag.rawLow ? 0 : 1;
+  json += F(",\"stable_pressed\":");
+  if (_lastButton.available && _lastButton.valid) json += _lastButton.reading;
+  else json += "null";
+  json += F(",\"samples\":"); json += _buttonDiag.samples;
+  json += F(",\"raw_edges\":"); json += _buttonDiag.rawEdges;
+  json += F(",\"presses\":"); json += _buttonDiag.presses;
+  json += F(",\"releases\":"); json += _buttonDiag.releases;
+  json += F(",\"sampled_at_ms\":"); json += _buttonDiag.sampledAt;
+  json += F(",\"max_gap_ms\":"); json += _buttonDiag.maxGap;
+  json += F("},\"simulated\":false");
   json += F("}");
 
   _server.send(200, F("application/json"), json);

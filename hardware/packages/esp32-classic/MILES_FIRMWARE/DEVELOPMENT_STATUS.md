@@ -141,3 +141,7 @@ SEN0378 confirmé par l’opérateur. [Plan et étapes hors tension](../hardware
 ## M092-D · 14 décembre 2026
 
 **PARTIAL**. Trois appuis et relâchements, cycles PIR, LED confirmée visuellement et reprise après blocage Wi-Fi individuel. Médianes de 100 et 214 mm vers 10 et 20 cm après positionnement. Premier palier intermédiaire exclu après correction de la cible par l’opérateur. Alternance à étudier vers 27 cm. IR et stabilité à cinq périphériques en attente. [Preuves](../../../../MILES_M092_EVIDENCE.md).
+
+## M092-E · 15 décembre 2026
+
+**PARTIAL**. Profil portable P25 installé le 14 décembre. Signalement d’un bouton à zéro le 15 décembre. Le diagnostic de télémétrie est compilé et vérifié hors carte. 466/466 tests natifs par profil et 19/19 tests synthétiques. Aucun nouveau téléversement à ce stade. Qualification du bouton, réception LG et stabilité du montage complet en attente. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

@@ -33,6 +33,7 @@ public:
   void setDistanceReading(const DistanceReading& r);
   void setButtonReading(const ButtonReading& r);
 
+  void setButtonDiagnostics(const ButtonDiagnostics& d) { _buttonDiag = d; }
   void setMotionReading(const MotionReading& r) { _lastMotion = r; }
   void setOutputs(const Outputs& out) { _outputs = out; }
 
@@ -46,6 +47,7 @@ private:
 
   DistanceReading _lastDistance;
   ButtonReading   _lastButton;
+  ButtonDiagnostics _buttonDiag;
   MotionReading   _lastMotion;
   Outputs         _outputs;
   void handleActuators();

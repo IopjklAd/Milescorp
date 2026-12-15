@@ -1,8 +1,21 @@
 # M092 · Intégration du firmware ESP32 classique
 
-**PARTIAL · 14 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
+**PARTIAL · 15 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
+
+## M092-E · P25 et diagnostic du bouton · 15 décembre 2026
+
+**PARTIAL**. La variante portable a été installée et contrôlée le 14 décembre après le déplacement de XSHUT de GPIO16 à P25. Les neuf routes ont répondu, avec une expiration sur 288 requêtes. Le 15 décembre, avant instrumentation, les sources et l’image locale concordaient avec le dossier du téléversement. Le profil actif attend un geste local en deux temps pour tenter un unique Volume + par démarrage.
+
+**Cause de la lecture à zéro non établie sur la carte.** L’opérateur rapporte que le bouton actionne une LED sur banc indépendant et que le Grove émet un signal visible à la caméra. Leurs essais indépendants ne vérifient ni le contact vers GPIO5 dans le montage complet ni la réception par la télévision. Les séquences 52 à 65 à zéro se reproduisent sur double par simple publication périodique. Une consultation trop espacée peut aussi manquer un appui. Les trois appuis de M092-D restent des observations sur le précédent montage.
+
+- GPIO5 est actif bas, avec rappel interne et filtre de 50 ms. Aucun conflit de broche démontré. Ni le PIR ni la distance ne conditionnent directement l’armement.
+- Ajout des niveaux, fronts, compteurs et intervalles dans [la télémétrie](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md). La logique du bouton et du geste IR est conservée.
+- 466/466 tests natifs sur chacun des deux profils, 19/19 tests synthétiques et deux rejeux réussis. Image privée de diagnostic P25 compilée et vérifiée.
+- À cette étape, le diagnostic n’a pas été téléversé. Il reste à comparer les niveaux physiques aux compteurs, à observer Volume + sur le LG et à effectuer 30 minutes avec les cinq périphériques. Les résultats matériels antérieurs ne sont pas transférés au nouveau binaire.
+
+Les [preuves](MILES_M092_EVIDENCE.md) distinguent l’installation du 14 décembre, les observations de l’opérateur et les tests logiciels du 15 décembre. Le [brochage](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) précise les deux profils.
 
 ## M092-D · 14 décembre 2026 · Résultats sur cible et après coupure
 

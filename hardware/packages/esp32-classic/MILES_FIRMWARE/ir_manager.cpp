@@ -5,6 +5,7 @@ void IrManager::begin() {
   pinMode(PIN_IR, OUTPUT);
   digitalWrite(PIN_IR, LOW);
   out = Outputs{};
+  gesture = Gesture::WaitRelease;
   used = 0;
   discard = false;
   // Core 4.0.0 forwards carrier_level to polarity_active_low.
@@ -58,8 +59,7 @@ void IrManager::transmit(uint8_t address, uint8_t code, uint32_t now) {
   ++out.submitted;
 }
 
-void IrManager::update() {
-  const uint32_t now = millis();
+void IrManager::pollTransmission(uint32_t now) {
   if (out.busy) {
     if (rmtTransmitCompleted(PIN_IR)) {
       out.busy = false;
@@ -69,6 +69,11 @@ void IrManager::update() {
       out.fault = true;
     }
   }
+}
+
+void IrManager::update() {
+  const uint32_t now = millis();
+  pollTransmission(now);
   if (out.armed && now - armedAt >= 5000) out.armed = false;
   if (used && now - lineAt >= 2000) discard = true;
   for (int i = 0; i < 32 && Serial.available(); ++i) {
@@ -83,5 +88,53 @@ void IrManager::update() {
       if (used < sizeof(line)) line[used++] = char(c);
       else discard = true;
     }
+  }
+}
+
+// Called instead of the serial parser only in the portable test sketch.
+// Use stable button levels, never the number of periodic publications.
+void IrManager::updateVolumeTest(const ButtonReading& button, bool connected) {
+  const uint32_t now = millis();
+  pollTransmission(now);
+  if (gesture == Gesture::Spent) return;
+  auto enter = [&](Gesture next) {
+    gesture = next;
+    gestureAt = now;
+    out.armed = next == Gesture::Confirm || next == Gesture::Tap;
+  };
+  if (!ready || out.fault || out.busy || !connected || !button.available ||
+      !button.valid || now - uint32_t(button.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) {
+    enter(Gesture::WaitRelease);
+    return;
+  }
+  const bool pressed = button.reading != 0;
+  const uint32_t elapsed = now - gestureAt;
+  switch (gesture) {
+    case Gesture::WaitRelease:
+      if (!pressed) enter(Gesture::Idle);
+      break;
+    case Gesture::Idle:
+      if (pressed) enter(elapsed >= 2000 ? Gesture::Hold : Gesture::WaitRelease);
+      break;
+    case Gesture::Hold:
+      if (elapsed >= 8000) enter(Gesture::WaitRelease);
+      else if (!pressed) enter(elapsed >= 4000 ? Gesture::Confirm : Gesture::Idle);
+      break;
+    case Gesture::Confirm:
+      if (elapsed >= 5000) enter(Gesture::WaitRelease);
+      else if (pressed) enter(elapsed >= 500 ? Gesture::Tap : Gesture::WaitRelease);
+      break;
+    case Gesture::Tap:
+      if (elapsed >= 2000) enter(Gesture::WaitRelease);
+      else if (!pressed) {
+        if (elapsed < 150) enter(Gesture::Idle);
+        else {
+          enter(Gesture::Spent);
+          transmit(0x04, 0x02, now);
+        }
+      }
+      break;
+    case Gesture::Spent:
+      break;
   }
 }

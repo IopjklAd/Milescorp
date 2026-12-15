@@ -46,6 +46,9 @@ def replay(directory):
         data = collector.decode_json(body.encode())
         if name == "outputs":
             collector.validate_route("/api/actuators", data)
+        elif name == "diagnostics":
+            collector.validate_route("/api/telemetry", data)
+            collector.check("button_diag" in data, "missing-button-diag")
         else:
             frames.append(data)
 

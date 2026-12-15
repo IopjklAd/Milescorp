@@ -23,6 +23,18 @@ def sample():
 
 
 class ContractTests(unittest.TestCase):
+    def test_button_telemetry(self):
+        data = dict(wifi_status="connected", uptime_ms=100, free_heap=100000)
+        validate_route("/api/telemetry", data)  # Previous dev.2 build
+        diag = dict(gpio=5, xshut_gpio=25, volume_test=True, raw_level=0, stable_pressed=0,
+                    samples=9, raw_edges=1, presses=0, releases=0, sampled_at_ms=99, max_gap_ms=17)
+        data["button_diag"] = diag
+        validate_route("/api/telemetry", data)
+        for key, value in (("raw_level", True), ("gpio", 4), ("stable_pressed", 2),
+                           ("volume_test", 1), ("presses", -1), ("releases", MODULUS)):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "button-diag"):
+                validate_route("/api/telemetry", dict(data, button_diag=dict(diag, **{key: value})))
+
     def test_json(self):
         self.assertEqual(decode_json(b'{"x":{"y":2}}'), {"x": {"y": 2}})
 

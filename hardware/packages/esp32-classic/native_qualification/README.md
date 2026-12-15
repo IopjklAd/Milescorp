@@ -28,3 +28,13 @@ Chaque exécution crée un dossier neuf. Les journaux, les codes de sortie, les 
 Les deux bancs de transport se recoupent sur plusieurs invariants. Les taux GCOV doivent être extraits par fichier de production. Les rapports du banc portant sur les callbacks HTTP ne couvrent pas les sockets ni le parseur du serveur WebServer de l’ESP32.
 
 Les preuves binaires, les fichiers de couverture et les journaux restent dans le dossier d’exécution.
+
+## M092-E · Profils de qualification
+
+Le lanceur `run_qualification.ps1` et le constructeur `../hardware_qualification/build_private.ps1` acceptent `-XshutGpio 16` (par défaut) ou `-XshutGpio 25`. L’option facultative `-VolumeTest` sélectionne le [mode local du banc portable](../hardware_qualification/M092_HTTP.md). Sans elle, la commande IR reste limitée à la console série. Les deux options désignent des choix de compilation. Ne jamais les déduire du seul numéro de version dev.2.
+
+Pour la variante du banc mobile, ajouter `-XshutGpio 25 -VolumeTest` aux paramètres de chaque lanceur. Le banc natif contrôle la sélection effective de la broche pour les niveaux bas et haut, la séquence volontaire, les états interdits et la trame Volume + sur double RMT. Le test d’intégration de la variante injecte aussi une commande série qui doit rester sans effet. Une commande réellement reçue par le téléviseur exige une observation physique.
+
+## Non-régression du bouton · 15 décembre 2026
+
+Le banc bouton contrôle GPIO5 avec rappel interne, la séquence de repos 52 à 65, une impulsion filtrée, les compteurs bruts et filtrés, un appui complet entre consultations, le niveau initial bas et le débordement temporel. Le test d’intégration vérifie le profil attendu, les compteurs et les temps de la télémétrie. Le rejeu distingue la télémétrie des 19 instantanés des trois capteurs. Les tests utilisent des doubles et ne certifient pas le câblage.

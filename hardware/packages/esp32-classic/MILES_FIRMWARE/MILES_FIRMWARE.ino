@@ -110,7 +110,13 @@ void setup() {
   Serial.println(F("Wi-Fi : connexion en cours (non bloquante)"));
   Serial.println(F("VL53L3CX : initialisation sur I²C 0x29"));
   Serial.println(F("Bouton : GPIO5 INPUT_PULLUP (anti-rebond 50 ms)"));
+#if MILES_VOLUME_TEST
+  Serial.println(F("M092 portable LG Volume+"));
+#else
   Serial.println(F("IR : verrouillé, LED : indicateur local"));
+#endif
+  Serial.print(F("XSHUT GPIO "));
+  Serial.println(PIN_VL53_XSHUT);
   Serial.println();
 }
 
@@ -128,9 +134,13 @@ void loop() {
   motionManager.update();
 
   // 3. Gestion des actionneurs
-  irManager.update();
   const auto& pir = motionManager.lastReading();
   const auto& button = buttonManager.lastReading();
+#if MILES_VOLUME_TEST
+  irManager.updateVolumeTest(button, wifiManager.isConnected());
+#else
+  irManager.update();
+#endif
   Outputs outputs = irManager.status();
   ledManager.update(wifiManager.isConnected(), pir.valid && pir.reading,
                     button.valid && button.reading, outputs.busy);
@@ -157,6 +167,7 @@ void loop() {
   btn.sampled_at_ms  = buttonManager.lastReading().sampled_at_ms;
   btn.error          = buttonManager.lastReading().error;
   httpServer.setButtonReading(btn);
+  httpServer.setButtonDiagnostics(buttonManager.diagnostics());
 
   // 5. Traitement des requêtes HTTP
   httpServer.handleClient();

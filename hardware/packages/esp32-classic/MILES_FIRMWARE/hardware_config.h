@@ -9,7 +9,7 @@
  *   GPIO4  : Émetteur IR (actionneur, désactivé par défaut)
  *   GPIO5  : Bouton (INPUT_PULLUP, état actif bas)
  *   GPIO13 : LED optionnelle (résistance 220 ohms en série sur le banc M092)
- *   GPIO16 : XSHUT du capteur VL53L3CX (actif bas)
+ *   GPIO16 : XSHUT par défaut, GPIO25 si MILES_XSHUT_GPIO=25 (actif bas)
  *   GPIO27 : PIR numérique actif haut
  *   GPIO21 : SCL I²C
  *   GPIO22 : SDA I²C
@@ -40,7 +40,12 @@ static const char FIRMWARE_VERSION[] = "0.1.0-dev.2";
 static const int PIN_IR          = 4;   // Émetteur IR
 static const int PIN_BUTTON      = 5;   // Bouton (INPUT_PULLUP, actif bas)
 static const int PIN_LED         = 13;  // LED optionnelle
-static const int PIN_VL53_XSHUT  = 16;  // Reset VL53L3CX (actif bas)
+#ifndef MILES_XSHUT_GPIO
+#define MILES_XSHUT_GPIO 16
+#endif
+static_assert(MILES_XSHUT_GPIO == 16 || MILES_XSHUT_GPIO == 25,
+              "MILES_XSHUT_GPIO must be 16 or 25");
+static const int PIN_VL53_XSHUT = MILES_XSHUT_GPIO;  // Reset actif bas
 static const int PIN_I2C_SDA     = 22;  // I²C données
 static const int PIN_I2C_SCL     = 21;  // I²C horloge
 
@@ -71,6 +76,11 @@ static const uint32_t BUTTON_PERIOD_MS = 2000UL;
 // Émetteur IR
 // ---------------------------------------------------------------------------
 static const uint32_t IR_FREQUENCY_HZ = 38000;
+// Opt-in portable bench. The default profile keeps local serial control.
+#ifndef MILES_VOLUME_TEST
+#define MILES_VOLUME_TEST 0
+#endif
+static_assert(MILES_VOLUME_TEST == 0 || MILES_VOLUME_TEST == 1, "Invalid volume test mode");
 // Full M092 rig. Set to 0 at build time for a rig without PIR.
 #ifndef MILES_PIR_FITTED
 #define MILES_PIR_FITTED 1

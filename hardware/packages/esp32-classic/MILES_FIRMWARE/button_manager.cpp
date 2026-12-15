@@ -20,13 +20,23 @@ void ButtonManager::begin() {
   _rawPressed = readRaw();
   _stablePressed = _rawPressed;
   _lastChangeMs = millis();
+  _diag = ButtonDiagnostics{};
+  _diag.samples = 1;
+  _diag.sampledAt = _lastChangeMs;
+  _diag.rawLow = _rawPressed;
 }
 
 void ButtonManager::update() {
   const unsigned long now = millis();
   const bool raw = readRaw();
 
+  const uint32_t gap = uint32_t(now) - _diag.sampledAt;
+  if (gap > _diag.maxGap) _diag.maxGap = gap;
+  _diag.sampledAt = now;
+  ++_diag.samples;
+  _diag.rawLow = raw;
   if (raw != _rawPressed) {
+    ++_diag.rawEdges;
     _rawPressed = raw;
     _lastChangeMs = now;
   }
@@ -44,6 +54,10 @@ void ButtonManager::update() {
     return;
   }
 
+  if (changed) {
+    if (raw) ++_diag.presses;
+    else ++_diag.releases;
+  }
   _stablePressed = raw;
   _lastReading.available = true;
   _lastReading.valid = true;

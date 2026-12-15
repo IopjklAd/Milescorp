@@ -216,3 +216,45 @@ Sur 240,007 s, 368/368 réponses conformes de `/api/sensors`. Latences de 237,55
 Le palier à 239 mm précède le repositionnement confirmé. Il est exclu du calcul à 200 mm. L’écart entre les deux paliers intermédiaires ne mesure donc pas une dérive du télémètre. Les intervalles de mouvement et d’attente hors tableau sont inclus dans le bilan global. Les écarts types descriptifs utilisent les publications distinctes avec diviseur N. Les écarts aux repères sont indicatifs, l’incertitude de la règle et du positionnement reste inconnue.
 
 **Alternance à surveiller.** Au repère de 270 mm, les 26 publications sont toutes valides au statut 0. La séquence progresse de 41 à chacun des 25 intervalles. Les 13 séquences paires vont de 281 à 287 mm (médiane 284), les 13 impaires de 316 à 320 mm (médiane 318). La médiane globale tombe entre ces deux groupes. Après correction à 200 mm les médianes par parité sont de 213 et 215 mm, puis de 100 et 100 mm à 100 mm. La corrélation constatée dans les publications n’établit pas le comportement de chaque acquisition interne. À reproduire avec cible fixe, géométrie contrôlée et journalisation locale des acquisitions avant tout ajustement. Aucune compensation ajoutée.
+
+## M092-E · 14 et 15 décembre 2026 · P25 et diagnostic du bouton
+
+### Traçabilité de l’installation de référence
+
+Départ sur la branche firmware au SHA `72b2016362246389a053a9797be1b8424429ce6b`, confirmé en local et à distance. Le 14 décembre, l’opérateur a confirmé XSHUT initialement sur GPIO16 puis son déplacement hors tension vers P25. Version commerciale de la carte et budget du régulateur inconnus. Le [plan](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) sépare alimentation du Grove et alimentation de la carte. La [variante portable](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) est une option de construction.
+
+- Le premier lancement de qualification Windows PowerShell a échoué avant les tests par défaut de résolution du chemin. Résolution déplacée dans le corps des lanceurs. Les contrôles finaux ont réussi sans chemin de firmware explicite.
+- Avant diagnostic, 453/453 vérifications natives sur chacun des profils série GPIO16 et portable P25, dont des contrôles communs. Les 18 tests synthétiques du collecteur ont réussi. L’affectation de XSHUT à GPIO4 a été rejetée par le compilateur.
+- Première image P25 portable, programme 1 091 184 / 1 310 720 octets, globales 61 876 / 327 680, binaire 1 091 344 octets. Profil actif avec Wi-Fi privé, XSHUT 25 et test Volume +. Premier lancement du transfert arrêté avant écriture par la vérification d’identité qui visait encore l’ancien dossier. Chemin corrigé, identité et image recontrôlées.
+- Même ESP32-D0WD-V3 révision 3.1, 4 Mo, COM6. Écriture de la seule application à partir de `0x10000` à 115 200 bauds, 89 blocs vérifiés. Comparaison intégrale indépendante du binaire par `esptool verify-flash` terminée avec code 0. Un reset ROM, messages classique, dev.2, GPIO25 et profil portable observés.
+- Au redémarrage, sans Grove IR, sur 79,021 s, 287 succès sur 288 requêtes, neuf routes. Une expiration sur `/api/status`. Les 32 distances étaient valides. Bouton au repos sur 32 réponses, PIR indisponible sur 17 puis valide sur 15, première publication à 60 259 ms. Aucun envoi local ni réarmement observé.
+- À la reprise du 15 décembre, avant instrumentation, les 99 entrées sources du worktree correspondaient aux copies de compilation. En-tête privé, options et table de partitions concordants. Deux copies binaires identiques, SHA-256 local, somme de contrôle et empreinte interne vérifiés. Cette comparaison utilise les preuves de flash précédentes. Aucune nouvelle lecture de flash à cette étape.
+
+### Incident du bouton
+
+L’opérateur signale un test électrique indépendant du bouton avec une LED et une émission visible du Grove avec une caméra de téléphone. Il rapporte aussi un bouton disponible et valide, à zéro malgré les appuis, avec séquences 52 à 65, et un IR désarmé, sans défaut, soumission ni fin locale. Ces observations indépendantes ne prouvent ni le niveau reçu sur GPIO5, ni le décodage de la trame par le LG.
+
+Comparaison avec M091.3 (`ab4eabcc415463712a535b5a8d082f0da93ead01`) avant ajout des compteurs. Les fichiers du gestionnaire de bouton sont identiques, de même que GPIO5, l’entrée avec rappel interne, la polarité active basse, les 50 ms de filtrage et les 2 000 ms de publication périodique. Aucune autre affectation MILES à GPIO5. La variante portable utilise GPIO4 pour l’IR, 13 pour la LED, 25 pour XSHUT, 22 et 21 pour SDA et SCL, 27 pour le PIR.
+
+La boucle échantillonne le bouton indépendamment des valeurs PIR et distance. L’IR utilise le niveau filtré et exige le Wi-Fi, une lecture disponible, valide et fraîche, et un périphérique RMT prêt sans défaut. Le PIR peut allumer la LED même si le bouton est au repos. Les acquisitions et HTTP partagent la boucle, un retard peut espacer les lectures. Le mode portable ignore la console série et ne propose aucune commande HTTP.
+
+**Reproduction sur doubles** — un niveau haut inchangé suffit à produire les séquences 52 à 65 au repos. Une impulsion courte génère deux fronts bruts sans appui filtré. Un appui puis un relâchement entre interrogations peuvent laisser deux réponses à zéro. Ces scénarios expliquent les limites de l’observation initiale. Ils ne désignent pas à eux seuls la cause sur la carte.
+
+Le diagnostic expose les échantillons de la boucle, les fronts bruts, les transitions filtrées et le plus grand intervalle de lecture. Aucun changement de polarité, de temporisation ou de déclenchement consécutif au signalement. Le premier test d’intégration ajoutant la télémétrie attendait 62 111 ms au lieu de 62 121 ms. Le double d’horloge avance de 10 ms entre la requête précédente et celle de télémétrie. L’assertion corrigée vérifie aussi l’égalité avec le temps de fonctionnement de cette réponse.
+
+### Campagnes du diagnostic · 15 décembre
+
+| Banc | Série GPIO16 | Portable GPIO25 |
+|---|---:|---:|
+| JSON et spécification | 16 + 17 | 16 + 17 |
+| Bouton | 19 | 19 |
+| Gestionnaire VL53 et pilote | 44 + 42 | 44 + 42 |
+| Transport et transport étendu | 34 + 74 | 34 + 74 |
+| HTTP | 157 | 157 |
+| Périphériques | 38 | 38 |
+| Intégration du sketch | 25 | 25 |
+| **Total natif** | **466/466** | **466/466** |
+
+Les profils partagent des tests. Le collecteur a réussi 19/19 tests synthétiques. Le rejeu hors ligne a réussi pour chaque profil sur les neuf routes et 19 instantanés capteurs, avec vérification distincte des diagnostics et des sorties.
+
+Construction privée propre du profil portable avec `-XshutGpio 25 -VolumeTest`. Programme 1 091 840 / 1 310 720 octets (83 %), globales 61 932 / 327 680 (18 %). Application de 1 092 000 octets. Vérifications réussies sur les 99 entrées sources et la configuration locale, les options actives, les deux partitions, les copies de l’image, sa somme de contrôle et son empreinte interne. La présence du diagnostic dans le fichier a été vérifiée indépendamment du numéro de version.

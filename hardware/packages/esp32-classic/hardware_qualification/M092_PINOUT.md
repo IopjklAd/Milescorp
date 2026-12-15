@@ -1,5 +1,7 @@
 # M092 · Plan de raccordement ESP32 classique
 
+**Profil actuel du banc mobile** — voir la section M092-E ci-dessous pour P25 et la BreadVolt. Le tableau M092-B décrit le câblage historique sur GPIO16.
+
 **14 décembre 2026 · Banc M092-B.** L’opérateur confirme une carte hors tension sans périphérique raccordé. Puce ESP32-D0WD-V3 révision 3.1 avec flash 4 Mo, DFRobot VL53L3CX SEN0378, bouton R1381B, PIR Grove 101020793, LED verte 220 Ω et émetteur Grove 101020026. Téléviseur de test LG 49LF5400-ZB. Le plan est vérifié sur sources et schémas. La référence de la carte porteuse et la capacité effective du régulateur restent inconnues.
 
 **Toutes les connexions se préparent hors tension, câble USB et autres sources débranchés.** Les numéros GPIO désignent les signaux de la puce, pas la position des contacts. Ne pas rebrancher l’alimentation entre les étapes du tableau. Si une broche est ambiguë, laisser le fil isolé. Ne jamais utiliser un contact 5V ou VIN à la place du 3V3.
@@ -57,6 +59,28 @@ Les broches et les gestionnaires du bouton et du télémètre sont inchangés de
 
 **GPIO16.** Sur les [DevKitC documentées par Espressif](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html), IO16 est disponible avec WROOM ou SOLO-1 et réservé avec WROVER. Le nom de la puce et les 4 Mo de flash ne suffisent pas à distinguer ces cartes. Reprendre le contact XSHUT connu sur la même carte si son affectation est confirmée. Ne pas assimiler une broche RX quelconque à GPIO16. Si IO16 est réservé ou douteux, laisser XSHUT en attente **et garder la carte hors tension**. Le firmware pilote GPIO16 dès le démarrage, même sans ce fil. Une autre affectation imposerait de modifier aussi le logiciel.
 
-**Alimentation.** Le courant disponible pour les modules dépend du régulateur de la carte et de sa marge lors des pointes Wi-Fi et IR. Il n’est pas établi par la référence de la puce. Le schéma justifie les niveaux logiques à 3,3 V. Aucun essai sous charge M092 n’a encore eu lieu.
+**Alimentation.** Le courant disponible pour les modules dépend du régulateur de la carte et de sa marge lors des pointes Wi-Fi et IR. Il n’est pas établi par la référence de la puce. Le schéma justifie les niveaux logiques à 3,3 V. Le banc à quatre périphériques a été essayé depuis, sans mesure de la marge du régulateur sous charge IR.
 
 **Après autorisation et installation vérifiée de M092.** Laisser le bouton relâché au démarrage. Attendre la stabilisation du PIR (60 s puis filtrage de 30 ms). Observer séparément le repos, le bouton, la cible de distance, le mouvement et la LED. Prévoir ensuite un seul essai Volume + supervisé sur le téléviseur de l’opérateur selon le [contrat IR](M092_HTTP.md). Procéder ensuite aux essais simultanés et à la stabilité réelle. Toute modification du câblage exige une nouvelle coupure complète.
+
+## M092-E · Préparation du banc transportable
+
+Montage utilisé jusqu’à M092-D, XSHUT raccordé à GPIO16 selon la confirmation finale de l’opérateur. Blindage marqué ESP-32, 38 broches, USB-C, régulateur de famille 1117 probable. Ces observations ne suffisent pas à identifier le module ni la capacité disponible. Le fonctionnement antérieur ne constitue pas un contrôle électrique. La broche P25 est déclarée libre par l’opérateur.
+
+| Fonction | Profil historique | Variante de test P25 |
+|---|---|---|
+| SEN0378 P1.5 XSHUT | GPIO16 si libre | GPIO25 exclusivement |
+| SEN0378 SDA, SCL | GPIO22, GPIO21 | Inchangés |
+| Bouton, LED avec 220 Ω, PIR | GPIO5, GPIO13, GPIO27 | Inchangés |
+| TX de l’émetteur Grove | GPIO4 | GPIO4 |
+| Alimentation IR | Budget de la carte inconnu | Source 3,3 V régulée distincte à vérifier, masses communes |
+
+GPIO25 peut servir de sortie numérique sur [ESP32 classique](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html). Il n’est affecté à aucun autre périphérique MILES. Vérifier la correspondance avec la sérigraphie locale. Le firmware sélectionne une seule broche XSHUT à la compilation. Avec le profil P25, aucun appel de pilotage XSHUT sur GPIO16. Le binaire installé en M092-C continue à piloter GPIO16 jusqu’à son remplacement. Changer de fil seul ne change pas le logiciel.
+
+**Ordre des opérations.** Couper toutes les alimentations avant chaque modification. Distinguer les deux profils dans les preuves du build. Pour passer au profil P25, déplacer uniquement le fil XSHUT côté carte de 16 à P25, ne jamais ponter les deux. Garder l’IR débranché pendant l’installation. Démarrer directement en mode téléchargement pour remplacer l’ancien profil. Contrôler le nouveau binaire, la flash, le redémarrage, la distance et les autres entrées avant d’ajouter l’IR.
+
+**Émetteur sur la sortie régulée de la BreadVolt.** Le [schéma Seeed v1.1](https://files.seeedstudio.com/wiki/Grove-Infrared_Emitter/res/Grove-Infrared_Emitter_eagle_files.zip) place le collecteur du S9013 sur VCC. Son émetteur alimente la TSAL6200 via 11 Ω. La commande TX passe par 1 kΩ vers la base et dispose d’un rappel à la masse de 22 kΩ. La [fiche Seeed](https://wiki.seeedstudio.com/Grove-Infrared_Emitter/) donne 3,3 V et 5 V. Pour ce banc, ne retenir que 3,3 V régulés. Vérifier la source et sa capacité avant branchement. Le courant de la diode ne se déduit pas de l’intensité lumineuse en mW/sr.
+
+La [documentation SunFounder BreadVolt](https://docs.sunfounder.com/projects/breadvolt/en/latest/hardware_introduction.html) indique une sortie USB-A 5 V et une sortie régulée de 3,3 V annoncée à 1 A. Ne pas additionner les puissances nominales comme si les deux sources étaient indépendantes. Le port USB-C de la carte ESP32 se branche par câble à l’USB-A de la BreadVolt pour alimenter la carte. Le port USB-C de la BreadVolt est une entrée de charge. Le courant de la diode IR ne traverse ainsi pas le régulateur de l’ESP32.
+
+Hors tension et câble PC retiré, réserver au Grove IR la borne 3V3 identifiée sur la BreadVolt. Relier J1.3 à cette borne, J1.4 à GND commun, J1.1 à GPIO4, J1.2 laissé isolé. Utiliser un conducteur de masse commun. Ne pas relier le 3V3 BreadVolt au 3V3 ESP32 ni aux rails alimentés par celui-ci, même sous la plaque. Ne pas alimenter la carte par VIN en parallèle de l’USB. Pour un branchement sur les bornes fixes, tenir les contacts inférieurs loin de tout conducteur et placer les cavaliers des rails inutilisés sur OFF. Le branchement du Grove ne vaut pas autorisation d’émettre.

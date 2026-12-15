@@ -27,6 +27,17 @@ struct DistanceReading {
 // ---------------------------------------------------------------------------
 // Résultat de lecture du bouton
 // ---------------------------------------------------------------------------
+// Boot-local counters from the existing button samples, not GPIO interrupts.
+struct ButtonDiagnostics {
+  uint32_t samples = 0;
+  uint32_t rawEdges = 0;
+  uint32_t presses = 0;
+  uint32_t releases = 0;
+  uint32_t sampledAt = 0;
+  uint32_t maxGap = 0;
+  bool rawLow = false;
+};
+
 struct ButtonReading {
   bool     available = false;  // Une lecture est disponible
   bool     valid     = false;  // La lecture est valide (après anti-rebond)

@@ -26,7 +26,7 @@ Une requête HTTP lit le cache. Elle ne crée aucune publication. Les acquisitio
 
 - `led.commanded_on` décrit l’ordre logique. La LED clignote hors connexion avec basculement toutes les 500 ms. Mouvement, appui ou émission en cours imposent l’allumage. Connectée et au repos, elle est éteinte. Une émission courte peut passer entre deux interrogations.
 - `ir.armed`, `busy`, `fault` sont des booléens. `submitted` et `completed_local` comptent les soumissions acceptées et les fins locales du périphérique RMT. **`received` vaut toujours null**. L’appareil récepteur doit être observé indépendamment.
-- Uniquement pour un essai autorisé sur appareil identifié, série locale 115200 bauds, lignes LF ou CRLF. `ARM IR` ouvre une fenêtre de cinq secondes pour une seule ligne `NEC AA CC` avec adresse et commande de deux chiffres hexadécimaux majuscules. Aucun code cible prédéfini. NEC standard 8 bits uniquement, octets complémentés, sans répétition. Toute commande non conforme consomme l’armement. Un défaut RMT bloque les envois jusqu’au redémarrage. Le délai de surveillance est de 250 ms.
+- Profil série par défaut uniquement. Pour un essai autorisé sur appareil identifié, série locale 115200 bauds, lignes LF ou CRLF. `ARM IR` ouvre une fenêtre de cinq secondes pour une seule ligne `NEC AA CC` avec adresse et commande de deux chiffres hexadécimaux majuscules. Aucun code cible prédéfini. NEC standard 8 bits uniquement, octets complémentés, sans répétition. Toute commande non conforme consomme l’armement. Un défaut RMT bloque les envois jusqu’au redémarrage. Le délai de surveillance est de 250 ms.
 - Le diagnostic des capacités expose le profil PIR, la broche, l’activation du témoin et l’armement courant de l’IR. Il ne prouve ni le raccordement ni le résultat physique.
 
 ## Adaptation requise de M046.1
@@ -48,3 +48,35 @@ Le couple 20DF et 10 mélange deux conventions. L’adresse NEC courte 04 et son
 Équivalent logiciel de Volume + dans IRremote, `IrSender.sendNEC(0x04, 0x02, 0)`. Le firmware utilise son propre émetteur RMT à 38 kHz. Valeur candidate de la ligne NEC après armement local, `NEC 04 02`. Aucune commande automatique. Ne pas utiliser de commande de mise sous tension comme essai.
 
 Vérification sur cible différée. Si la télécommande d’origine et un récepteur de mesure sont disponibles, comparer d’abord la capture de Volume +. Le module 101020026 est seulement émetteur. Pour l’essai autorisé, relever le niveau initial faible sur le téléviseur allumé, faire un essai unique sans répétition et observer séparément l’affichage du volume et le compteur local. En l’absence de réaction, vérifier le protocole et le matériel avant toute autre tentative. Aucune réception physique M092 démontrée.
+
+## M092-E · Profil portable à usage unique
+
+Le profil par défaut utilise toujours la console série. La variante portable sélectionnée avec `-VolumeTest` à la construction appelle uniquement le gestionnaire du bouton. Elle ne lit aucune commande IR sur la console. Il n’existe aucune route de commande. Le schéma 1.1 reste inchangé. Le bandeau série de démarrage indique la broche XSHUT et, si activé, le mode portable. Les compteurs de diagnostic ne confirment pas la réception sur le LG.
+
+1. Attendre la connexion Wi-Fi et laisser le bouton externe relâché au moins 2 s. Un bouton maintenu au démarrage ne suffit pas.
+2. Sur autorisation d’essai, maintenir ce bouton de 4 s incluses à moins de 8 s, puis relâcher. La sortie logique `armed` passe à vrai.
+3. Attendre au moins 500 ms et moins de 5 s, puis faire un appui de 150 ms incluses à moins de 2 s. Le relâchement final soumet au maximum une trame NEC Volume + (04, 02) par démarrage. Aucun autre code accessible par ce geste.
+4. Si le réseau est perdu, si le bouton est indisponible ou périmé, ou si les délais expirent, l’armement est annulé. Une tentative d’envoi consomme l’essai même si RMT renvoie une erreur. Aucun envoi au redémarrage. Un redémarrage réinitialise le droit à un nouveau geste complet.
+
+Les durées concernent le niveau filtré. La LED indique aussi le PIR et ne sert donc pas d’accusé de réception. Comparer les compteurs avant et après le geste et observer le téléviseur séparément. Le mode portable est réservé au banc, avec surveillance de l’opérateur.
+
+## Diagnostic du bouton · 15 décembre 2026
+
+Le build instrumenté conserve les neuf routes et le schéma capteurs 1.1. Il complète `/api/telemetry` avec `button_diag`. Son absence sur les builds dev.2 précédents est normale. Un numéro de version seul ne distingue pas ces constructions.
+
+| Champ | Sens |
+|---|---|
+| `gpio`, `xshut_gpio`, `volume_test` | Broches et mode réellement compilés |
+| `raw_level` | Dernier niveau échantillonné, 1 au repos et 0 quand le contact met GPIO5 à la masse |
+| `stable_pressed` | Dernier état filtré, 1 pour appuyé, 0 pour relâché, null avant validation |
+| `samples`, `sampled_at_ms`, `max_gap_ms` | Nombre de lectures, instant de la dernière et plus grand intervalle entre deux lectures, en ms pour les temps |
+| `raw_edges` | Nombre de changements bruts vus par la boucle |
+| `presses`, `releases` | Transitions confirmées après filtrage, sans compter les répétitions périodiques ni le niveau initial |
+
+Les compteurs sont réinitialisés à chaque démarrage et utilisent des entiers non signés sur 32 bits. Comparer les compteurs avant et après le geste dans la même session de démarrage. Aucun historique de contacts entre deux passages de boucle n’est accessible. L’écart maximal est cumulatif.
+
+- Si `samples` avance et que le niveau reste haut sans front pendant un appui maintenu, vérifier le chemin GPIO5, le contact et la masse hors tension. Un contact ouvert ne peut pas être distingué du repos par le rappel interne.
+- Si des fronts bruts apparaissent sans appui confirmé, vérifier la durée et les rebonds. Le filtre demande 50 ms de stabilité observée.
+- Si `presses` et `releases` augmentent entre deux réponses au repos, l’appui a été enregistré par le firmware. Consulter séparément les conditions d’armement du mode portable.
+
+Pour un essai du bouton seul, faire des appuis de 2 s maximum séparés de 3 s. Éviter la séquence longue tant que la cible IR n’est pas préparée.

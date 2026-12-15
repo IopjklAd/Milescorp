@@ -1,5 +1,8 @@
 #include "vl53l3cx_manager.h"
 #include <iostream>
+#ifndef EXPECT_XSHUT_GPIO
+#define EXPECT_XSHUT_GPIO 16
+#endif
 uint32_t fakeTime=0;
 int resetLevel=HIGH;
 bool present=true, busOK=true, ready=false;
@@ -26,10 +29,12 @@ int main() {
  check(m.state()==VL53_STATE_UNINIT,"01 Initial state");
  m.begin();
  check(m.state()==VL53_STATE_RESET_LOW && resetLevel==LOW,"02 Reset low");
+ check(resetOutput==EXPECT_XSHUT_GPIO && resetPin==EXPECT_XSHUT_GPIO,"XSHUT configured output and low pin");
  tick(m,99);
  check(m.state()==VL53_STATE_RESET_LOW,"03 Reset delay");
  tick(m,1);
  check(m.state()==VL53_STATE_RESET_HIGH && resetLevel==HIGH,"04 Reset high");
+ check(resetPin==EXPECT_XSHUT_GPIO,"XSHUT high pin");
  tick(m,100); tick(m);
  check(m.isReady() && starts==1 && inits==1,"05 Single initial start");
  tick(m,10);

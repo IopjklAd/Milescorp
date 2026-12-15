@@ -42,12 +42,14 @@ public:
 
   // État courant
   const ButtonReading& lastReading() const { return _lastReading; }
+  const ButtonDiagnostics& diagnostics() const { return _diag; }
   bool isAvailable() const { return _lastReading.available; }
   bool isValid() const { return _lastReading.valid; }
   uint32_t sequence() const { return _lastReading.sequence; }
 
 private:
   ButtonReading _lastReading;
+  ButtonDiagnostics _diag;
   uint32_t _sequence;
   bool _rawPressed;
   bool _stablePressed;

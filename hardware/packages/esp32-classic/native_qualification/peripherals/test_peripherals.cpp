@@ -110,6 +110,55 @@ int main() {
   send("NEC 04 02\n");
   check(ir.status().completed == 1 && !ir.status().armed && writes == before + 1,
         "local completion consumes arm without repeat");
+  ButtonReading key;
+  key.valid = key.available = true;
+  auto step = [&](uint32_t dt, bool pressed, bool online=true) {
+    clockMs += dt;
+    key.sampled_at_ms = clockMs;
+    key.reading = pressed;
+    ir.updateVolumeTest(key, online);
+  };
+  auto hold = [&]() { step(0,false); step(2500,true); step(5000,false); };
+  auto confirm = [&]() { step(1000,true); step(500,false); };
+  const unsigned base = writes;
+  txDone = false;
+  ir.begin();
+  step(0,true); step(5000,false); confirm();
+  check(writes==base && !ir.status().armed, "boot held cannot arm");
+  hold(); step(5000,true); step(500,false);
+  check(writes==base && !ir.status().armed, "confirmation timeout");
+  hold(); step(1000,true,false); step(500,false);
+  check(writes==base && !ir.status().armed, "disconnect cancels");
+  hold(); step(100,true); step(400,false);
+  check(writes==base && !ir.status().armed, "early tap ignored");
+  hold(); step(1000,true); step(2000,false);
+  check(writes==base && !ir.status().armed, "long confirmation ignored");
+  hold(); step(1000,true); step(100,false);
+  check(writes==base && !ir.status().armed, "short glitch ignored");
+  hold(); key.valid=false; step(1000,true); key.valid=true; step(500,false);
+  check(writes==base && !ir.status().armed, "invalid button cancels");
+  hold(); clockMs+=5000; ir.updateVolumeTest(key,true);
+  check(writes==base && !ir.status().armed, "stale button cancels");
+  step(0,false); step(2500,true); step(8000,false); confirm();
+  check(writes==base && !ir.status().armed, "stuck hold rejected");
+  ir.begin();
+  clockMs=UINT32_MAX-4000;
+  hold();
+  check(ir.status().armed && writes==base, "deliberate hold across wrap");
+  confirm();
+  uint32_t volumeRaw=0;
+  for (unsigned i=0; sent && i<32; ++i)
+    if (sent[i+1].duration1==1690) volumeRaw |= 1u<<i;
+  check(writes==base+1 && ir.status().busy && !ir.status().armed &&
+        volumeRaw==0xFD02FB04u, "portable volume only");
+  txDone=true; step(100,false);
+  hold(); confirm();
+  check(writes==base+1 && ir.status().completed==1 && !ir.status().armed,
+        "portable one shot even after a second gesture");
+  sendOk=false;
+  ir.begin(); hold(); confirm(); hold(); confirm();
+  check(writes==base+2 && ir.status().fault && !ir.status().submitted,
+        "failed portable submission never retries");
   std::cout << "PASSED: " << passed << "\nFAILED: " << failed << '\n';
   return failed != 0;
 }

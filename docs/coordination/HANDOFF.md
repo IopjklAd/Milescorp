@@ -437,3 +437,7 @@ Base 0a126e2, suivi et [preuves](../../MILES_M092_EVIDENCE.md) actualisés dans 
 ## H-M092-D · 14 décembre 2026 · Auteur Codex
 
 Base 74e622f, résultats détaillés dans les [preuves](../../MILES_M092_EVIDENCE.md) du présent commit. Dev.2 conservé. Quatre périphériques testés et retour Wi-Fi observé sans redémarrage. Le palier à 239 mm précède une correction de position confirmée. Utiliser uniquement le palier suivant pour la comparaison à 20 cm. Examiner séparément l’alternance à 27 cm avant d’envisager une correction. Vérifier le modèle de carte, GPIO16 et la marge du régulateur, puis préparer l’IR hors tension et son essai autorisé sur le téléviseur de l’opérateur. La campagne de 30 minutes requiert le montage complet. Ne pas modifier M046 pour cette mission.
+
+## H-M092-E · 15 décembre 2026 · Auteur Codex
+
+Base 72b2016. Code P25 et commande locale, instrumentation bouton, lanceurs, tests et [preuves](../../MILES_M092_EVIDENCE.md). Le build de diagnostic et la variante portable initiale ont le même numéro dev.2. Vérifier la présence de button_diag dans la télémétrie. Contrôler le contact entre P5 et GND et la masse commune hors tension. Recueillir l’autorisation du nouveau téléversement, vérifier la carte et l’image, comparer niveaux et compteurs pendant des appuis courts avant tout essai Volume +. Ne pas attribuer une réception au LG sans constat visuel. Garder la campagne de 30 minutes distincte des relevés incomplets.

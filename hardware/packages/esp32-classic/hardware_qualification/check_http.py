@@ -145,6 +145,15 @@ def validate_route(route, data):
         check(data.get("wifi_status") == "connected" and uint32(data.get("uptime_ms")), "wifi-or-uptime")
         if route != "/api/health":
             check(uint32(data.get("free_heap")), "heap")
+        if route == "/api/telemetry" and "button_diag" in data:
+            diag = data["button_diag"]
+            counts = ("samples", "raw_edges", "presses", "releases", "sampled_at_ms", "max_gap_ms")
+            check(isinstance(diag, dict) and diag.get("gpio") == 5
+                  and diag.get("xshut_gpio") in (16, 25) and type(diag.get("volume_test")) is bool
+                  and type(diag.get("raw_level")) is int and diag["raw_level"] in (0, 1)
+                  and "stable_pressed" in diag and (diag["stable_pressed"] is None or
+                      (type(diag["stable_pressed"]) is int and diag["stable_pressed"] in (0, 1)))
+                  and all(uint32(diag.get(k)) for k in counts), "button-diag")
     elif route == "/api/actuators":
         led, ir = data.get("led"), data.get("ir")
         check(isinstance(led, dict) and type(led.get("commanded_on")) is bool, "led")

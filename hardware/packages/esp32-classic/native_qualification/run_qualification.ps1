@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Firmware = (Join-Path $PSScriptRoot '..\MILES_FIRMWARE'),
+    [string]$Firmware,
     [string]$OutputRoot = $env:TEMP,
     [string]$GccBin = 'C:\msys64\ucrt64\bin',
     [string]$Python,
@@ -8,12 +8,18 @@ param(
     [string]$ArduinoData = (Join-Path $env:LOCALAPPDATA 'Arduino15'),
     [string]$ArduinoUser = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Arduino'),
     [string]$ArduinoConfig,
-    [switch]$NativeOnly
+    [switch]$NativeOnly,
+    [ValidateSet('16','25')][string]$XshutGpio = '16',
+    [switch]$VolumeTest
 )
 $ErrorActionPreference = 'Stop'
+if (!$Firmware) { $Firmware = Join-Path $PSScriptRoot '..\MILES_FIRMWARE' }
 $Firmware = (Resolve-Path -LiteralPath $Firmware).Path
 $OutputRoot = (Resolve-Path -LiteralPath $OutputRoot).Path
 $run = New-Item -ItemType Directory -Path (Join-Path $OutputRoot ('miles-qualification-' + [guid]::NewGuid().ToString('N')))
+$profileFlags = @()
+if ($XshutGpio -ne '16') { $profileFlags += "-DMILES_XSHUT_GPIO=$XshutGpio" }
+if ($VolumeTest) { $profileFlags += '-DMILES_VOLUME_TEST=1' }
 $journal = Join-Path $run.FullName 'commands.txt'
 $hashes = Join-Path $run.FullName 'sources.txt'
 $summary = Join-Path $run.FullName 'summary.txt'
@@ -65,6 +71,8 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
     Push-Location $dir
     try {
         $flags = @('-std=c++17','-Wall','-Wextra','--coverage','-I.')
+        $flags += $profileFlags
+        if ($Name -eq 'manager') { $flags += "-DEXPECT_XSHUT_GPIO=$XshutGpio" }
         if ($Name -eq 'peripherals') {
             $flags += '-I' + (Join-Path $PSScriptRoot 'http')
             $flags += '-I' + (Join-Path $PSScriptRoot 'integration')
@@ -82,7 +90,12 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
         Invoke-Logged '.\campaign.exe' @() 'tests.txt'
         $results = 'tests.txt'
         if ($Name -in 'http','integration') {
-            Invoke-Logged $Python @('-B',("verify_$Name.py"),'tests.txt') 'assertions.txt'
+            $verifyArgs = @('-B',("verify_$Name.py"),'tests.txt')
+            if ($Name -eq 'integration') {
+                $verifyArgs += @('--xshut', $XshutGpio)
+                if ($VolumeTest) { $verifyArgs += '--portable' }
+            }
+            Invoke-Logged $Python $verifyArgs 'assertions.txt'
             $results = 'assertions.txt'
         }
         if ($Coverage.Count) {
@@ -146,6 +159,9 @@ if (!$NativeOnly) {
             throw "Could not verify the example Wi-Fi configuration in $name"
         }
     }
+    if ($profileFlags.Count) {
+        Set-Content -LiteralPath (Join-Path $sketch 'build_opt.h') -Value ($profileFlags -join ' ') -Encoding Ascii
+    }
     Invoke-Logged $ArduinoCli @('version') (Join-Path $run.FullName 'arduino-version.txt')
     $build = Join-Path $run.FullName 'objects'
     $output = Join-Path $run.FullName 'firmware'
@@ -173,6 +189,9 @@ if (!$NativeOnly) {
         foreach ($name in $previous.Keys) {
             [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
         }
+    }
+    if ($profileFlags.Count -and (Get-Content -Raw -LiteralPath (Join-Path $build 'build_opt.h')).Trim() -ne ($profileFlags -join ' ')) {
+        throw 'Requested test profile missing from build flags'
     }
     if (!(Test-Path -LiteralPath (Join-Path $output 'MILES_FIRMWARE.ino.bin') -PathType Leaf)) {
         throw 'Missing compiled firmware binary'

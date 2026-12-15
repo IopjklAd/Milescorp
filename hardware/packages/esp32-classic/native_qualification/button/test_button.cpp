@@ -1,4 +1,7 @@
 #include "button_manager.h"
+#ifndef EXPECT_BUTTON_GPIO
+#define EXPECT_BUTTON_GPIO 5
+#endif
 #include <iostream>
 #include <cstdint>
 uint32_t fakeTime = 0;
@@ -49,8 +52,8 @@ int main() {
   tick(wrap,49); early=!wrap.isAvailable();
   tick(wrap,1);
   check(early && wrap.isAvailable() && wrap.sequence()==1, "10 Timer wraparound");
-  check(configuredPin==5 && readPin==5 && configuredMode==INPUT_PULLUP,
-        "11 GPIO5 input pullup");
+  check(configuredPin==EXPECT_BUTTON_GPIO && readPin==EXPECT_BUTTON_GPIO && configuredMode==INPUT_PULLUP,
+        "11 Selected input and pullup");
   check(wrap.diagnostics().maxGap==49, "12 Diagnostic timer wraparound");
   fakeTime=0;
   b.begin(); tick(b,50);

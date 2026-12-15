@@ -67,7 +67,7 @@ Le build instrumenté conserve les neuf routes et le schéma capteurs 1.1. Il co
 | Champ | Sens |
 |---|---|
 | `gpio`, `xshut_gpio`, `volume_test` | Broches et mode réellement compilés |
-| `raw_level` | Dernier niveau échantillonné, 1 au repos et 0 quand le contact met GPIO5 à la masse |
+| `raw_level` | Dernier niveau échantillonné, 1 au repos et 0 quand le contact met la broche sélectionnée à la masse |
 | `stable_pressed` | Dernier état filtré, 1 pour appuyé, 0 pour relâché, null avant validation |
 | `samples`, `sampled_at_ms`, `max_gap_ms` | Nombre de lectures, instant de la dernière et plus grand intervalle entre deux lectures, en ms pour les temps |
 | `raw_edges` | Nombre de changements bruts vus par la boucle |
@@ -75,8 +75,12 @@ Le build instrumenté conserve les neuf routes et le schéma capteurs 1.1. Il co
 
 Les compteurs sont réinitialisés à chaque démarrage et utilisent des entiers non signés sur 32 bits. Comparer les compteurs avant et après le geste dans la même session de démarrage. Aucun historique de contacts entre deux passages de boucle n’est accessible. L’écart maximal est cumulatif.
 
-- Si `samples` avance et que le niveau reste haut sans front pendant un appui maintenu, vérifier le chemin GPIO5, le contact et la masse hors tension. Un contact ouvert ne peut pas être distingué du repos par le rappel interne.
+- Si `samples` avance et que le niveau reste haut sans front pendant un appui maintenu, vérifier le chemin de la broche sélectionnée, le contact et la masse hors tension. Un contact ouvert ne peut pas être distingué du repos par le rappel interne.
 - Si des fronts bruts apparaissent sans appui confirmé, vérifier la durée et les rebonds. Le filtre demande 50 ms de stabilité observée.
 - Si `presses` et `releases` augmentent entre deux réponses au repos, l’appui a été enregistré par le firmware. Consulter séparément les conditions d’armement du mode portable.
 
 Pour un essai du bouton seul, faire des appuis de 2 s maximum séparés de 3 s. Éviter la séquence longue tant que la cible IR n’est pas préparée.
+
+## M092-G · Broche du bouton
+
+Le profil de comparaison utilise le bouton sur GPIO26 et XSHUT sur GPIO25. Le profil de bouton par défaut reste GPIO5. Vérifier `button_gpio` sur `/api/capabilities` et `button_diag.gpio` sur `/api/telemetry` avant tout essai. Les deux valeurs doivent correspondre à la broche du montage. Le collecteur commun accepte les deux entiers 5 et 26 pour le diagnostic. Le contrôle de terrain de M092-G exige explicitement 26, XSHUT 25 et le mode portable. Les unités, le filtrage, les compteurs et les routes sont inchangés.

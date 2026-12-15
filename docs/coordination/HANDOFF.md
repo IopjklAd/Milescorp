@@ -445,3 +445,7 @@ Base 72b2016. Code P25 et commande locale, instrumentation bouton, lanceurs, tes
 ## H-M092-F · 15 décembre 2026 · Auteur Codex
 
 Base 97d8f07. Le diagnostic P25 est désormais installé, comparaison intégrale réussie après reprises série. Ne pas réécrire pour poursuivre le diagnostic. Examiner hors tension le trajet P5, le contact et le retour GND. L’IR est resté désarmé. Reprendre le test fonctionnel après détection d’appuis puis valider séparément la réaction du LG et les 30 minutes à cinq périphériques. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-G · 15 décembre 2026 · Auteur Codex
+
+Téléversement P26 autorisé après contrôles. Attendre la confirmation du câblage et du mode BOOT, IR et BreadVolt débranchés. Identifier la même carte, revérifier le binaire, écrire uniquement l’application puis vérifier la totalité. Comparer les entrées avant l’essai Volume + et la campagne complète de 30 minutes. [Preuves](../../MILES_M092_EVIDENCE.md).

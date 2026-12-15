@@ -38,3 +38,7 @@ Pour la variante du banc mobile, ajouter `-XshutGpio 25 -VolumeTest` aux paramè
 ## Non-régression du bouton · 15 décembre 2026
 
 Le banc bouton contrôle GPIO5 avec rappel interne, la séquence de repos 52 à 65, une impulsion filtrée, les compteurs bruts et filtrés, un appui complet entre consultations, le niveau initial bas et le débordement temporel. Le test d’intégration vérifie le profil attendu, les compteurs et les temps de la télémétrie. Le rejeu distingue la télémétrie des 19 instantanés des trois capteurs. Les tests utilisent des doubles et ne certifient pas le câblage.
+
+## M092-G · Sélection du bouton
+
+Les deux lanceurs acceptent `-ButtonGpio 5` (par défaut) et `-ButtonGpio 26`. Pour le banc de comparaison utiliser `-ButtonGpio 26 -XshutGpio 25 -VolumeTest`. Le test du bouton vérifie la broche reçue par pinMode et digitalRead, avec une valeur attendue fournie par le lanceur. L’intégration vérifie la télémétrie du sketch. Les définitions non prévues sont rejetées à la compilation.

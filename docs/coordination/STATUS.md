@@ -424,3 +424,7 @@ Le SEN0378 est confirmé. [Plan de préparation](../../hardware/packages/esp32-c
 ## M092-F · 15 décembre 2026 · Modifié-par Codex
 
 **PARTIAL**. Diagnostic P25 installé et vérifié. Réaction LED au PIR rétablie sur P13. Bouton en échec, zéro front brut sur GPIO5 au terme de 10 664 lectures malgré les appuis. Réception LG et stabilité complète en attente. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-G · 15 décembre 2026 · Modifié-par Codex
+
+PARTIAL. Variante bouton P26 et XSHUT P25 compilée, GPIO5 par défaut conservé. 466/466 contrôles par profil et 19/19 tests du collecteur. Installation et comparaison physique en attente. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

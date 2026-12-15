@@ -66,7 +66,8 @@ check(motion("quiet")["reading"] == 0 and motion("quiet")["changed_at_ms"] == 62
 diag = runs["diagnostics"][3]["button_diag"]
 portable = "--portable" in sys.argv
 pin = int(sys.argv[sys.argv.index("--xshut")+1]) if "--xshut" in sys.argv else 16
-check(diag["gpio"] == 5 and diag["xshut_gpio"] == pin and diag["volume_test"] is portable,
+button_pin = int(sys.argv[sys.argv.index("--button")+1]) if "--button" in sys.argv else 5
+check(diag["gpio"] == button_pin and diag["xshut_gpio"] == pin and diag["volume_test"] is portable,
       "actual compiled button profile")
 check(diag["stable_pressed"] == 0 and diag["raw_level"] == 1, "released and raw high")
 check(diag["presses"] == diag["releases"] == (3 if portable else 1)

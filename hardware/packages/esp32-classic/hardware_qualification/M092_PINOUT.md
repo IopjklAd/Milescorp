@@ -1,6 +1,8 @@
 # M092 · Plan de raccordement ESP32 classique
 
-**Profil actuel du banc mobile** — voir la section M092-E ci-dessous pour P25 et la BreadVolt. Le tableau M092-B décrit le câblage historique sur GPIO16.
+**Comparaison M092-G** — bouton sur P26 uniquement pour le profil de test correspondant. XSHUT reste sur P25. Voir la section M092-G en fin de page.
+
+**Profil initial du banc mobile** — voir la section M092-E ci-dessous pour P25 et la BreadVolt. Le tableau M092-B décrit le câblage historique sur GPIO16.
 
 **14 décembre 2026 · Banc M092-B.** L’opérateur confirme une carte hors tension sans périphérique raccordé. Puce ESP32-D0WD-V3 révision 3.1 avec flash 4 Mo, DFRobot VL53L3CX SEN0378, bouton R1381B, PIR Grove 101020793, LED verte 220 Ω et émetteur Grove 101020026. Téléviseur de test LG 49LF5400-ZB. Le plan est vérifié sur sources et schémas. La référence de la carte porteuse et la capacité effective du régulateur restent inconnues.
 
@@ -84,3 +86,9 @@ GPIO25 peut servir de sortie numérique sur [ESP32 classique](https://docs.espre
 La [documentation SunFounder BreadVolt](https://docs.sunfounder.com/projects/breadvolt/en/latest/hardware_introduction.html) indique une sortie USB-A 5 V et une sortie régulée de 3,3 V annoncée à 1 A. Ne pas additionner les puissances nominales comme si les deux sources étaient indépendantes. Le port USB-C de la carte ESP32 se branche par câble à l’USB-A de la BreadVolt pour alimenter la carte. Le port USB-C de la BreadVolt est une entrée de charge. Le courant de la diode IR ne traverse ainsi pas le régulateur de l’ESP32.
 
 Hors tension et câble PC retiré, réserver au Grove IR la borne 3V3 identifiée sur la BreadVolt. Relier J1.3 à cette borne, J1.4 à GND commun, J1.1 à GPIO4, J1.2 laissé isolé. Utiliser un conducteur de masse commun. Ne pas relier le 3V3 BreadVolt au 3V3 ESP32 ni aux rails alimentés par celui-ci, même sous la plaque. Ne pas alimenter la carte par VIN en parallèle de l’USB. Pour un branchement sur les bornes fixes, tenir les contacts inférieurs loin de tout conducteur et placer les cavaliers des rails inutilisés sur OFF. Le branchement du Grove ne vaut pas autorisation d’émettre.
+
+## M092-G · Comparaison GPIO5 et GPIO26
+
+La broche libre P26 a été confirmée par l’opérateur. [Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html) documente GPIO26 comme entrée ou sortie sur ESP32 classique. Le test utilise uniquement sa fonction numérique avec résistance de rappel interne.
+
+Hors tension, toutes sources retirées, déplacer seulement le fil du bouton côté carte de P5 vers P26. Conserver l’autre borne à GND et laisser P5 libre. Ne jamais relier les deux entrées entre elles. Le profil par défaut demande toujours le bouton sur P5. Aucun changement de XSHUT sur P25, de la LED sur P13 avec 220 Ω, du PIR sur P27, du bus SDA22/SCL21 ni de l’IR sur P4. Vérifier le profil chargé et le niveau au repos avant les appuis. Une différence de résultat permet de comparer les chemins électriques sans établir à elle seule une défaillance interne du silicium.

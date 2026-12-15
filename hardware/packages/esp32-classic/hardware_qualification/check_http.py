@@ -148,7 +148,7 @@ def validate_route(route, data):
         if route == "/api/telemetry" and "button_diag" in data:
             diag = data["button_diag"]
             counts = ("samples", "raw_edges", "presses", "releases", "sampled_at_ms", "max_gap_ms")
-            check(isinstance(diag, dict) and diag.get("gpio") == 5
+            check(isinstance(diag, dict) and type(diag.get("gpio")) is int and diag["gpio"] in (5, 26)
                   and diag.get("xshut_gpio") in (16, 25) and type(diag.get("volume_test")) is bool
                   and type(diag.get("raw_level")) is int and diag["raw_level"] in (0, 1)
                   and "stable_pressed" in diag and (diag["stable_pressed"] is None or

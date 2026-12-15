@@ -2,10 +2,10 @@
  * MILES_FIRMWARE — Gestionnaire du bouton
  * ========================================
  *
- * Lecture stable du bouton sur GPIO5 avec anti-rebond non bloquant.
+ * Lecture stable du bouton sur PIN_BUTTON avec anti-rebond non bloquant.
  *
  * Configuration historique :
- *   - GPIO5, INPUT_PULLUP
+ *   - GPIO5 ou GPIO26, INPUT_PULLUP
  *   - État actif bas (LOW = appuyé, HIGH = relâché)
  *   - Anti-rebond : 50 ms
  *

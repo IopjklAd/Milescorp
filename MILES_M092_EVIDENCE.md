@@ -307,3 +307,22 @@ Le relevé direct en Wi-Fi dure 180,475 s entre les départs de la première et 
 | IR | Zéro soumission, aucune fin locale, aucun armement ni défaut observé |
 
 **Conclusion** — aucun niveau bas n’a été échantillonné pendant cette campagne. La cadence observée suffit pour détecter un niveau bas continu de deux secondes. L’anti-rebond et la fréquence de consultation HTTP ne peuvent expliquer l’absence de fronts bruts. Le défaut se situe au niveau de la lecture de GPIO5 ou en amont. L’observation ne permet pas de choisir entre liaison, contact, masse, erreur de broche ou entrée défaillante. Sans appui détecté, le geste Volume + ne peut pas être armé.
+
+## M092-G · 15 décembre 2026 · Comparaison des entrées P5 et P26
+
+Référence de départ locale et distante `f4b82e28766c58cf063574fc5c60dfaba46875f3`. L’opérateur a confirmé P26 libre et autorisé le téléversement après contrôles. Le but est de changer uniquement la broche d’entrée du bouton, en conservant le même contact, le même retour à la masse, le rappel interne, la polarité active basse et le filtrage de 50 ms. Le profil de comparaison utilise toujours XSHUT sur P25 et le mode local Volume +. La valeur par défaut reste GPIO5.
+
+### Hors carte
+
+| Profil | Vérifications natives | Rejeu strict |
+|---|---:|---|
+| Bouton 26, XSHUT 25, mode portable | 466/466 | Neuf routes et 19 instantanés |
+| Bouton 5, XSHUT 16, mode série par défaut | 466/466 | Neuf routes et 19 instantanés |
+
+Les deux bancs partagent les mêmes assertions. Le test du bouton vérifie la broche réellement configurée et lue avec le double Arduino. L’intégration compare la réponse de télémétrie au profil demandé. Les 19 tests synthétiques du collecteur ont réussi. Le premier contrôle négatif lancé en ligne de commande n’a pas confirmé le message attendu. Après vérification des arguments du compilateur et du texte d’erreur, les trois essais avec 4, 25 ou 27 comme entrée du bouton sur le profil XSHUT 25 sont rejetés par les assertions de sélection et d’unicité.
+
+Compilation propre privée ESP32 classique avec `-ButtonGpio 26 -XshutGpio 25 -VolumeTest`. Programme de 1 091 848 / 1 310 720 octets (83 %), globales de 61 932 / 327 680 (18 %). Application de 1 092 000 octets. Les 99 fichiers sources, l’en-tête local et les options de construction correspondent. Table des partitions inchangée. Comparaison des copies, de l’empreinte SHA-256 locale, de la somme de contrôle et du hachage interne réussie. L’image est de même taille que le diagnostic P5 mais les 89 blocs comparés diffèrent.
+
+### État du banc
+
+COM6 est visible. Le déplacement du fil vers P26 et le mode de programmation restent à confirmer. Aucune écriture P26 à ce stade. Le test électrique indépendant du bouton et la lumière infrarouge observée à la caméra par l’opérateur ne prouvent ni le passage à zéro de l’entrée de la carte ni le décodage par le téléviseur. Pour comparer les entrées, contrôler la broche annoncée, les fronts bruts et les compteurs d’appuis et de relâchements pendant trois cycles courts avant le test IR.

@@ -10,7 +10,8 @@ param(
     [string]$ArduinoConfig,
     [switch]$NativeOnly,
     [ValidateSet('16','25')][string]$XshutGpio = '16',
-    [switch]$VolumeTest
+    [switch]$VolumeTest,
+    [ValidateSet('5','26')][string]$ButtonGpio = '5'
 )
 $ErrorActionPreference = 'Stop'
 if (!$Firmware) { $Firmware = Join-Path $PSScriptRoot '..\MILES_FIRMWARE' }
@@ -19,6 +20,7 @@ $OutputRoot = (Resolve-Path -LiteralPath $OutputRoot).Path
 $run = New-Item -ItemType Directory -Path (Join-Path $OutputRoot ('miles-qualification-' + [guid]::NewGuid().ToString('N')))
 $profileFlags = @()
 if ($XshutGpio -ne '16') { $profileFlags += "-DMILES_XSHUT_GPIO=$XshutGpio" }
+if ($ButtonGpio -ne '5') { $profileFlags += "-DMILES_BUTTON_GPIO=$ButtonGpio" }
 if ($VolumeTest) { $profileFlags += '-DMILES_VOLUME_TEST=1' }
 $journal = Join-Path $run.FullName 'commands.txt'
 $hashes = Join-Path $run.FullName 'sources.txt'
@@ -72,6 +74,7 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
     try {
         $flags = @('-std=c++17','-Wall','-Wextra','--coverage','-I.')
         $flags += $profileFlags
+        if ($Name -eq 'button') { $flags += "-DEXPECT_BUTTON_GPIO=$ButtonGpio" }
         if ($Name -eq 'manager') { $flags += "-DEXPECT_XSHUT_GPIO=$XshutGpio" }
         if ($Name -eq 'peripherals') {
             $flags += '-I' + (Join-Path $PSScriptRoot 'http')
@@ -92,7 +95,7 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
         if ($Name -in 'http','integration') {
             $verifyArgs = @('-B',("verify_$Name.py"),'tests.txt')
             if ($Name -eq 'integration') {
-                $verifyArgs += @('--xshut', $XshutGpio)
+                $verifyArgs += @('--xshut', $XshutGpio, '--button', $ButtonGpio)
                 if ($VolumeTest) { $verifyArgs += '--portable' }
             }
             Invoke-Logged $Python $verifyArgs 'assertions.txt'

@@ -7,7 +7,7 @@
  *
  * Broches (ESP32 Dev Module, FQBN esp32:esp32:esp32) :
  *   GPIO4  : Émetteur IR (actionneur, désactivé par défaut)
- *   GPIO5  : Bouton (INPUT_PULLUP, état actif bas)
+ *   GPIO5  : Bouton par défaut, GPIO26 sur le banc de comparaison
  *   GPIO13 : LED optionnelle (résistance 220 ohms en série sur le banc M092)
  *   GPIO16 : XSHUT par défaut, GPIO25 si MILES_XSHUT_GPIO=25 (actif bas)
  *   GPIO27 : PIR numérique actif haut
@@ -38,7 +38,12 @@ static const char FIRMWARE_VERSION[] = "0.1.0-dev.2";
 // Broches GPIO
 // ---------------------------------------------------------------------------
 static const int PIN_IR          = 4;   // Émetteur IR
-static const int PIN_BUTTON      = 5;   // Bouton (INPUT_PULLUP, actif bas)
+#ifndef MILES_BUTTON_GPIO
+#define MILES_BUTTON_GPIO 5
+#endif
+static_assert(MILES_BUTTON_GPIO == 5 || MILES_BUTTON_GPIO == 26,
+              "MILES_BUTTON_GPIO must be 5 or 26");
+static const int PIN_BUTTON = MILES_BUTTON_GPIO;  // INPUT_PULLUP, actif bas
 static const int PIN_LED         = 13;  // LED optionnelle
 #ifndef MILES_XSHUT_GPIO
 #define MILES_XSHUT_GPIO 16

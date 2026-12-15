@@ -7,7 +7,8 @@ param(
     [string]$ArduinoData = (Join-Path $env:LOCALAPPDATA 'Arduino15'),
     [string]$ArduinoUser = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Arduino'),
     [ValidateSet('16','25')][string]$XshutGpio = '16',
-    [switch]$VolumeTest
+    [switch]$VolumeTest,
+    [ValidateSet('5','26')][string]$ButtonGpio = '5'
 )
 $ErrorActionPreference = 'Stop'
 if (!$Firmware) { $Firmware = Join-Path $PSScriptRoot '..\MILES_FIRMWARE' }
@@ -32,6 +33,7 @@ Get-ChildItem -LiteralPath $source -File | Where-Object {
 Copy-Item -LiteralPath (Join-Path $source 'src') -Destination $sketch.FullName -Recurse
 Copy-Item -LiteralPath $privateHeader -Destination (Join-Path $sketch.FullName 'wifi_config.h')
 $buildFlags = "-DMILES_USE_WIFI_CONFIG -DMILES_XSHUT_GPIO=$XshutGpio"
+if ($ButtonGpio -ne '5') { $buildFlags += " -DMILES_BUTTON_GPIO=$ButtonGpio" }
 if ($VolumeTest) { $buildFlags += ' -DMILES_VOLUME_TEST=1' }
 Set-Content -LiteralPath (Join-Path $sketch.FullName 'build_opt.h') -Value $buildFlags -Encoding Ascii
 
@@ -68,6 +70,7 @@ try {
 $activeFlags = Get-Content -Raw -LiteralPath (Join-Path $objects 'build_opt.h')
 if ($activeFlags.Trim() -ne $buildFlags) { throw 'Private Wi-Fi or XSHUT options do not match the requested build.' }
 "XSHUT GPIO: $XshutGpio"
+"Button GPIO: $ButtonGpio"
 "Button test: $($VolumeTest.IsPresent)"
 $binary = Get-Item -LiteralPath (Join-Path $binFolder 'MILES_FIRMWARE.ino.bin')
 $partitions = Get-Content -LiteralPath (Join-Path $objects 'partitions.csv') | Where-Object { $_ -match '^app[01],\s*app,' }

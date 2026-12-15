@@ -109,7 +109,9 @@ void setup() {
   Serial.println(F("/ /api/health /api/status /api/ping /api/echo /api/telemetry /api/capabilities /api/sensors /api/actuators"));
   Serial.println(F("Wi-Fi : connexion en cours (non bloquante)"));
   Serial.println(F("VL53L3CX : initialisation sur I²C 0x29"));
-  Serial.println(F("Bouton : GPIO5 INPUT_PULLUP (anti-rebond 50 ms)"));
+  Serial.print(F("Bouton GPIO"));
+  Serial.print(PIN_BUTTON);
+  Serial.println(F(" INPUT_PULLUP (anti-rebond 50 ms)"));
 #if MILES_VOLUME_TEST
   Serial.println(F("M092 portable LG Volume+"));
 #else

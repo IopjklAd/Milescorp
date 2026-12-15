@@ -4,6 +4,14 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-G · Comparaison du bouton sur GPIO26
+
+**PARTIAL**. Le diagnostic P5 précédent a enregistré 10 664 lectures sans aucun changement de niveau malgré les appuis signalés. Le compteur de publication peut progresser même quand le contact reste ouvert. Rien ne démontre à ce stade une défaillance de la broche ou une erreur du filtre.
+
+La variante de comparaison sélectionne GPIO26 à la compilation. GPIO5 reste le choix par défaut. Les deux profils réussissent chacun 466 contrôles natifs. Les 19 tests du collecteur passent et le binaire privé P26 est vérifié. Voir les [preuves](MILES_M092_EVIDENCE.md) et le [brochage](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md).
+
+Le téléversement est autorisé mais reste en attente de confirmation du déplacement du fil et du mode BOOT. Le dernier diagnostic installé reste celui sur P5. Aucun résultat matériel P26, aucune réception TV et aucune stabilité de 30 minutes du montage complet ne sont revendiqués.
+
 ## M092-F · Diagnostic matériel du 15 décembre 2026
 
 **PARTIAL**. La LED verte était raccordée à P15. Le retour sur P13 a rétabli la réaction au mouvement, confirmée par l’opérateur. Le remplacement des câbles du bouton n’a pas rétabli sa lecture.

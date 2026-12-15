@@ -326,3 +326,19 @@ Compilation propre privée ESP32 classique avec `-ButtonGpio 26 -XshutGpio 25 -V
 ### État du banc
 
 COM6 est visible. Le déplacement du fil vers P26 et le mode de programmation restent à confirmer. Aucune écriture P26 à ce stade. Le test électrique indépendant du bouton et la lumière infrarouge observée à la caméra par l’opérateur ne prouvent ni le passage à zéro de l’entrée de la carte ni le décodage par le téléviseur. Pour comparer les entrées, contrôler la broche annoncée, les fronts bruts et les compteurs d’appuis et de relâchements pendant trois cycles courts avant le test IR.
+
+## M092-H · 15 décembre 2026 · Installation du profil P26
+
+Source et référence distante vérifiées `700b0127ef9dc4d3507f1fb63077a82dbc3f6387`. Montage P26 et mode de programmation déclarés prêts. Même ESP32-D0WD-V3 révision 3.1, flash 4 Mo. Concordance de l’identité privée sur COM6, des 99 entrées sources, de l’en-tête privé, des options et du partitionnement. Empreinte SHA-256 locale, somme et hachage interne de l’image contrôlés. Réutilisation de la compilation et des campagnes M092-G.
+
+Écriture de l’application seule à partir de `0x10000`. Interruptions après 16, 32 et 36 blocs. Échec de synchronisation à 57 600 bauds. Les lots réduits ont permis de progresser de 32 à 36 sans éliminer les erreurs. Une identification incomplète de la mémoire a suspendu l’écriture. Reprise avec contrôles d’identité et exclusion des blocs déjà conformes. Cause des pertes série indéterminée.
+
+À 115 200 bauds, 89/89 blocs acceptés. Vérification indépendante `verify-flash` sur les 1 092 000 octets, code retour 0. Une ligne de reset au redémarrage demandé. Bannières ESP32 classique, 0.1.0-dev.2, GPIO26 INPUT_PULLUP, XSHUT GPIO25 et mode portable Volume + observées. Confirmation par HTTP de l’identité, du bouton 26, de XSHUT 25 et du mode portable.
+
+### Capture HTTP stricte de 180,457 secondes
+
+1 380 requêtes réussies sur neuf routes. 424 passages sur chacune des routes capteurs, actionneurs et télémétrie, 18 sur chacune des six autres. Aucun redémarrage détecté, compteur de reconnexions à zéro. Latences capteurs en ms, médiane 153,08, p95 300,43, p99 440,52, maximum 686,76.
+
+- Bouton P26 haut, 1 047 à 10 568 lectures cumulées, écart maximal 112 ms. Zéro front brut, appui ou relâchement détecté. 90 publications distinctes valides de séquence 10 à 99 à la valeur 0, période médiane 2 008 ms. Appuis non confirmés sur cette fenêtre.
+- PIR indisponible sur 100 lectures initiales puis 324 lectures valides au repos. LED commandée éteinte sur les 424 observations. Aucune soumission IR.
+- Télémètre sans référence mesurée, 143 publications distinctes dont 127 valides entre 1 621 et 1 653 mm, médiane 1 634 mm. Les 16 lectures invalides de statut 7 sont exclues des distances. Aucune conclusion d’exactitude.

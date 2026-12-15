@@ -4,6 +4,14 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-H · Installation P26 et première capture
+
+**PARTIAL**. Le profil de comparaison P26 avec XSHUT P25 est installé et vérifié intégralement. Malgré plusieurs interruptions série, la vérification finale couvre les 1 092 000 octets de l’application. Le démarrage, le Wi-Fi et les neuf routes ont été observés sur la carte.
+
+Sur trois minutes, 1 380 requêtes ont réussi. L’entrée P26 est restée haute, sans front détecté. Les appuis demandés pendant cette fenêtre restent sans confirmation. Le relevé est compatible avec un bouton au repos. Il ne permet pas de trancher entre les chemins P5 et P26.
+
+À poursuivre avec trois appuis courts et la lecture des compteurs avant tout test d’émission. Réception LG et stabilité du montage complet pendant 30 minutes non qualifiées. [Preuves détaillées](MILES_M092_EVIDENCE.md).
+
 ## M092-G · Comparaison du bouton sur GPIO26
 
 **PARTIAL**. Le diagnostic P5 précédent a enregistré 10 664 lectures sans aucun changement de niveau malgré les appuis signalés. Le compteur de publication peut progresser même quand le contact reste ouvert. Rien ne démontre à ce stade une défaillance de la broche ou une erreur du filtre.

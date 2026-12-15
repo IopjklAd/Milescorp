@@ -153,3 +153,7 @@ SEN0378 confirmé par l’opérateur. [Plan et étapes hors tension](../hardware
 ## M092-G · 15 décembre 2026
 
 PARTIAL. Variante bouton P26 et XSHUT P25 compilée, GPIO5 par défaut conservé. 466/466 contrôles par profil et 19/19 tests du collecteur. Installation et comparaison physique en attente. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-H · 15 décembre 2026
+
+PARTIAL. Application P26 installée et vérifiée intégralement. 1 380 requêtes réussies, aucun front observé. Appuis à confirmer avant l’essai TV et la stabilité complète. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

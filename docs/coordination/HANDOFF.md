@@ -449,3 +449,7 @@ Base 97d8f07. Le diagnostic P25 est désormais installé, comparaison intégrale
 ## H-M092-G · 15 décembre 2026 · Auteur Codex
 
 Téléversement P26 autorisé après contrôles. Attendre la confirmation du câblage et du mode BOOT, IR et BreadVolt débranchés. Identifier la même carte, revérifier le binaire, écrire uniquement l’application puis vérifier la totalité. Comparer les entrées avant l’essai Volume + et la campagne complète de 30 minutes. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-H · 15 décembre 2026 · Auteur Codex
+
+Conserver P26 et XSHUT P25. Aucun nouveau téléversement requis. Contrôler les compteurs cumulés après trois appuis courts confirmés, sans reset. Séparer émission locale et réaction observée sur la TV. [Preuves](../../MILES_M092_EVIDENCE.md).

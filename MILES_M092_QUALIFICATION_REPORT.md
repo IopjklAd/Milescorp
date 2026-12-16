@@ -4,6 +4,14 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-K · Appui confirmé avec les capteurs branchés
+
+**FAIL pour l’appui sur le montage réassemblé, PARTIAL pour M092.** L’opérateur a confirmé un appui sur P26. Le compteur a avancé de 5 131 lectures entre les relevés sans enregistrer le moindre changement de niveau. Les trois cycles réussis bouton seul restent acquis. L’anti-rebond et la LED ne suffisent pas à expliquer le défaut.
+
+Le test d’intégration simulait mal la sélection des entrées. Le banc corrigé contrôle désormais le mode et la broche. Un nouveau scénario combine des appuis avec le PIR, la mesure de distance puis une erreur I²C. Les deux profils réussissent chacun 473 contrôles sur PC, sans reproduction de l’échec physique. [Preuves et limites](MILES_M092_EVIDENCE.md).
+
+Aucune modification de production. Une interaction logicielle propre à la carte reste possible, tout comme un changement du circuit électrique. Prochaine comparaison avec le seul télémètre retiré. La réception TV et la stabilité complète restent ouvertes.
+
 ## M092-J · Remontage du PIR, de la LED et du télémètre
 
 **PARTIAL**. L’émetteur IR reste débranché. Après 21 délais dépassés avant le retour de COM6, les neuf routes ont répondu correctement sur 1 587 requêtes en 200 secondes. La commande LED suit les états stables du PIR. Le télémètre publie 113 mesures valides sur 121 publications distinctes, sans distance de référence.

@@ -77,5 +77,19 @@ check(diag["samples"] > diag["raw_edges"] and diag["sampled_at_ms"] == 62121 == 
 out = runs["outputs"][3]
 check(out["ir"]["completed_local"] == 1 and out["ir"]["received"] is None and
       not out["led"]["commanded_on"], "local completion only")
+if "--combined" in sys.argv:
+    combined = Path(sys.argv[sys.argv.index("--combined")+1]).read_text(encoding="utf-8-sig").splitlines()
+    check(len(combined) == 6, "three combined press/release cycles")
+    for line, (label, level, pir, online) in zip(combined, (
+        ("down1", 1, 0, True), ("up1", 0, 0, True),
+        ("down2", 1, 1, True), ("up2", 0, 1, True),
+        ("down3", 1, 0, False), ("up3", 0, 0, False),
+    )):
+        name, status, _, _, body = line.split("\t", 4)
+        tof, btn, motion_row = json.loads(body, parse_constant=reject_constant)["sensors"]
+        check(name == label and status == "200" and btn["validity"] == "valid"
+              and btn["reading"] == level and motion_row["reading"] == pir
+              and tof["validity"] == ("valid" if online else "unavailable"),
+              f"combined sensors {label}")
 print(f"PASSED: {passed}\nFAILED: {failed}")
 sys.exit(bool(failed))

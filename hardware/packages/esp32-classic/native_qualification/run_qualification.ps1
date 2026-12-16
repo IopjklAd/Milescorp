@@ -74,7 +74,7 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
     try {
         $flags = @('-std=c++17','-Wall','-Wextra','--coverage','-I.')
         $flags += $profileFlags
-        if ($Name -eq 'button') { $flags += "-DEXPECT_BUTTON_GPIO=$ButtonGpio" }
+        if ($Name -in 'button','integration') { $flags += "-DEXPECT_BUTTON_GPIO=$ButtonGpio" }
         if ($Name -eq 'manager') { $flags += "-DEXPECT_XSHUT_GPIO=$XshutGpio" }
         if ($Name -eq 'peripherals') {
             $flags += '-I' + (Join-Path $PSScriptRoot 'http')
@@ -95,7 +95,8 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
         if ($Name -in 'http','integration') {
             $verifyArgs = @('-B',("verify_$Name.py"),'tests.txt')
             if ($Name -eq 'integration') {
-                $verifyArgs += @('--xshut', $XshutGpio, '--button', $ButtonGpio)
+                Invoke-Logged '.\campaign.exe' @('--combined') 'combined.txt'
+                $verifyArgs += @('--xshut', $XshutGpio, '--button', $ButtonGpio, '--combined', 'combined.txt')
                 if ($VolumeTest) { $verifyArgs += '--portable' }
             }
             Invoke-Logged $Python $verifyArgs 'assertions.txt'

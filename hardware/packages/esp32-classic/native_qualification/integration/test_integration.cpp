@@ -45,11 +45,35 @@ void tick(unsigned long now, const char* label = nullptr) {
               << measurements << '\t' << network.response.value << '\n';
 }
 
-int main() {
+// New process, all managers enabled. Exercise the same button with a quiet
+// PIR, a high PIR masking the LED, then a changing PIR during I2C loss.
+int combined() {
+  const char* labels[] = {"down1", "up1", "down2", "up2", "down3", "up3"};
+  unsigned next = 0;
+  for (unsigned long t = 0; t <= 75000; t += 50) {
+    pirLevel = (t >= 65500 && t < 69500) || (t >= 71800 && t < 73000) ? HIGH : LOW;
+    if (t == 71000) Wire.status = 2;
+    if (t >= 61000) buttonLevel = (t - 61000) % 5000 < 2000 ? LOW : HIGH;
+    const bool capture = t >= 61000 && ((t-61000)%5000 == 100 || (t-61000)%5000 == 2100);
+    tick(t, capture ? labels[next++] : nullptr);
+    if (t >= 61000) {
+      const auto& d = buttonManager.diagnostics();
+      if (d.rawLow != (buttonLevel == LOW)) return 7;
+      if (ledLevel != (motionManager.lastReading().reading || buttonManager.lastReading().reading))
+        return 8;
+    }
+  }
+  const auto& d = buttonManager.diagnostics();
+  if (next != 6 || d.rawEdges != 6 || d.presses != 3 || d.releases != 3 || writes) return 9;
+  return 0;
+}
+
+int main(int argc, char** argv) {
   Wire.reported = 1;
   Wire.rx = {1};
   setup();
   WiFi.connected = true;
+  if (argc == 2 && std::string(argv[1]) == "--combined") return combined();
   tick(0, "startup");
   tick(50, "button_first");
   tick(100);

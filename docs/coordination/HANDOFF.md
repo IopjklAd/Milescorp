@@ -461,3 +461,7 @@ Conserver le chemin P26–GND qui a fonctionné. Refaire trois cycles après rem
 ## H-M092-J · 16 décembre 2026 · Auteur Codex
 
 Maintenir le profil P26 et XSHUT P25. Comparer les compteurs après les gestes confirmés et vérifier la continuité du temps de fonctionnement. Ne pas imputer le niveau haut à un capteur sans essai contrôlé. IR débranché. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-K · 16 décembre 2026 · Auteur Codex
+
+Garder le bouton sur P26. Comparer le montage sans télémètre avec le même PIR et la même LED, IR débranché. Une mesure indépendante du niveau à la broche serait nécessaire pour distinguer avec certitude le signal physique du résultat logiciel. Aucune nouvelle écriture sur la carte. [Preuves](../../MILES_M092_EVIDENCE.md).

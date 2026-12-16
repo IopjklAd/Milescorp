@@ -42,3 +42,9 @@ Le banc bouton contrôle GPIO5 avec rappel interne, la séquence de repos 52 à 
 ## M092-G · Sélection du bouton
 
 Les deux lanceurs acceptent `-ButtonGpio 5` (par défaut) et `-ButtonGpio 26`. Pour le banc de comparaison utiliser `-ButtonGpio 26 -XshutGpio 25 -VolumeTest`. Le test du bouton vérifie la broche reçue par pinMode et digitalRead, avec une valeur attendue fournie par le lanceur. L’intégration vérifie la télémétrie du sketch. Les définitions non prévues sont rejetées à la compilation.
+
+## M092-K · Appuis avec capteurs actifs
+
+Le lanceur exécute aussi le sketch dans un nouveau processus avec `--combined`. La broche attendue est fournie au double Arduino par le lanceur. Le double rejette les lectures sur une broche inattendue, un mauvais mode du bouton et les écritures hors sortie. Trois cycles de deux secondes sont injectés après la stabilisation du PIR. Le premier se déroule au repos, le deuxième avec mouvement, le troisième pendant une défaillance I²C. Les six réponses capteurs sont conservées dans `integration/combined.txt` et vérifiées en plus des 19 instantanés initiaux.
+
+Les profils P26 portable et P5 par défaut totalisent chacun 473 contrôles sur ce banc. Le pas de 50 ms, les niveaux électriques logiques imposés et les appels ST simulés ne reproduisent pas les conditions physiques de la carte.

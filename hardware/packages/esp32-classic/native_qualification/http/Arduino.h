@@ -47,12 +47,29 @@ inline struct EspDouble {
 
 extern int buttonLevel;
 constexpr int LOW = 0, HIGH = 1, INPUT_PULLUP = 2, OUTPUT = 3;
-inline void pinMode(int, int) {}
+// The integration runner supplies the expected pin independently of the sketch.
+inline int pinModes[40]{};
+inline void pinMode(int pin, int mode) {
+  if (pin < 0 || pin >= 40) throw "Invalid GPIO";
+#ifdef EXPECT_BUTTON_GPIO
+  if (pin == EXPECT_BUTTON_GPIO && mode != INPUT_PULLUP) throw "Button mode changed";
+#endif
+  pinModes[pin] = mode;
+}
 inline int ledLevel = LOW;
-inline void digitalWrite(int pin, int level) { if (pin == 13) ledLevel = level; }
+inline void digitalWrite(int pin, int level) {
+  if (pin < 0 || pin >= 40 || pinModes[pin] != OUTPUT) throw "Write outside GPIO output";
+  if (pin == 13) ledLevel = level;
+}
 constexpr int INPUT = 4;
 inline int pirLevel = LOW;
-inline int digitalRead(int pin) { return pin == 27 ? pirLevel : buttonLevel; }
+inline int digitalRead(int pin) {
+  if (pin == 27 && pinModes[pin] == INPUT) return pirLevel;
+#ifdef EXPECT_BUTTON_GPIO
+  if (pin == EXPECT_BUTTON_GPIO && pinModes[pin] == INPUT_PULLUP) return buttonLevel;
+#endif
+  throw "Unexpected GPIO read or input mode";
+}
 inline unsigned long micros() { return clockMs * 1000UL; }
 inline void delay(unsigned long ms) { clockMs += ms; }
 inline void delayMicroseconds(unsigned long us) { clockMs += us / 1000UL; }

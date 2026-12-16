@@ -392,3 +392,25 @@ Branche firmware et référence distante contrôlées au commit `de1767d2393fa5f
 - Télémètre sans cible de référence. Sur 121 publications distinctes, 113 valides de 6 à 1 438 mm et huit invalides, dont sept de statut 7 et une de statut 12. Les valeurs invalides sont exclues des distances. La variation de la scène ne permet pas de déduire une précision.
 
 Contrôle complémentaire de 39 requêtes réussies après la fenêtre principale. Dernier diagnostic à 237 778 ms, 12 592 lectures cumulées, zéro transition. Les gestes demandés et l’observation visuelle de la LED ne sont pas encore confirmés.
+
+## M092-K · 16 décembre 2026 · Comparaison de la lecture brute et des appuis
+
+Base locale et distante vérifiée `f7473b5f90366ba85e9ec822892dc8739d7a46f3`. Recontrôle des 99 entrées sources avec la copie de compilation, du profil portable P26 et XSHUT P25, de l’en-tête privé, des partitions, des empreintes et de l’image locale. Aucune modification du binaire, aucune nouvelle écriture sur la carte.
+
+### Appui physique après remontage, IR débranché
+
+L’opérateur a confirmé un appui demandé de deux secondes. La durée physique n’est pas instrumentée. Avant le geste, 54 réponses HTTP valides et dernier diagnostic à 439 065 ms avec 23 534 lectures. Après confirmation, 39 réponses valides et dernier diagnostic à 533 520 ms avec 28 665 lectures. Sur ces 5 131 lectures supplémentaires, zéro transition brute, zéro appui et zéro relâchement. Le dernier niveau est haut et l’écart maximal entre lectures est de 112 ms. Le PIR et le télémètre produisent des données.
+
+**FAIL pour cet appui.** Le comptage des changements bruts précède l’anti-rebond. Le PIR peut maintenir la commande de LED active mais il n’intervient pas dans la lecture de P26. Le compteur reflète le résultat de digitalRead, sans mesure électrique indépendante.
+
+La comparaison de l’heure de création des journaux avec la durée de fonctionnement de la carte donne des instants de démarrage estimés à moins de 0,1 s d’écart entre l’échec initial et le succès bouton seul en M092-I. Cela concorde avec un même démarrage, sans en constituer une preuve absolue. La capture M092-J et les deux nouveaux relevés concordent avec un second démarrage à moins de 0,4 s près. L’initialisation seule n’explique donc pas aisément la différence.
+
+### Essais logiciels sur PC
+
+L’ancien double Arduino du test d’intégration associait au bouton toute entrée autre que P27 et ignorait les modes. Le banc unitaire du bouton contrôlait déjà la broche. Le double d’intégration vérifie désormais la sélection et le rappel interne, et rejette une écriture hors sortie. Un second démarrage simulé exerce trois cycles sur la boucle réelle du sketch, PIR bas puis haut, puis perte I²C avec changement de mouvement. Six changements bruts, trois appuis, trois relâchements, niveaux HTTP conformes et aucune soumission IR simulée.
+
+- P26, XSHUT P25, portable et profil par défaut P5, XSHUT P16, série. 473/473 contrôles natifs pour chacun, dont 32 en intégration. Les sept contrôles supplémentaires comptent les six réponses et vérifient chaque état. Les profils partagent les mêmes assertions.
+- Deux rejeux stricts sur neuf routes et 19 instantanés initiaux chacun. 19/19 tests du collecteur. Avertissement de comparaison d’entiers signés et non signés dans json_helpers.cpp, sans changement de ce code.
+- Les signaux, le réseau, le cœur ST et le temps sont simulés. Le pas de 50 ms ne reproduit ni les tensions, ni l’intégralité du pilote ESP32, ni les délais réels de la carte. Le défaut ne s’est pas reproduit dans ces conditions.
+
+Contrôle négatif local sur le double utilisé avec P26. Lecture sur P5, changement du mode de P26 en sortie et écriture sur cette entrée rejetés tous les trois. Relevé matériel ultérieur de 39 requêtes réussies avant isolement du télémètre, compteur de 42 251 lectures sans transition. La série comparative sans télémètre reste en attente.

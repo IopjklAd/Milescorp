@@ -440,3 +440,7 @@ PARTIAL. Sur GPIO26, un appui sans transition avant isolement, puis trois cycles
 ## M092-J · 16 décembre 2026 · Modifié-par Codex
 
 PARTIAL. Remontage sans IR. Neuf routes accessibles, PIR et télémètre actifs. Appuis sur P26 et observation de la LED à confirmer après remontage. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-K · 16 décembre 2026 · Modifié-par Codex
+
+PARTIAL. Appui confirmé sans changement brut sur le montage réassemblé. Banc d’intégration renforcé, 473 contrôles réussis par profil. Cause encore indéterminée. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

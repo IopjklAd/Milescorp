@@ -436,3 +436,7 @@ PARTIAL. Application P26 installée et vérifiée intégralement. 1 380 requête
 ## M092-I · 16 décembre 2026 · Modifié-par Codex
 
 PARTIAL. Sur GPIO26, un appui sans transition avant isolement, puis trois cycles réussis avec le bouton seul. Aucun changement de firmware. Les capteurs restent à réintégrer pour vérifier la reproductibilité. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-J · 16 décembre 2026 · Modifié-par Codex
+
+PARTIAL. Remontage sans IR. Neuf routes accessibles, PIR et télémètre actifs. Appuis sur P26 et observation de la LED à confirmer après remontage. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

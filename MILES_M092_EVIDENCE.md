@@ -372,3 +372,23 @@ L’opérateur a indiqué ne laisser que le bouton sur P26 et confirmé trois ap
 Le télémètre est indisponible sur les 248 lectures. Le PIR déclaré débranché produit tout de même 248 lectures marquées valides à zéro. Le gestionnaire lit un niveau numérique après temporisation, sans détection de présence physique. Ce zéro ne prouve aucune absence de mouvement.
 
 La capture a continué après cette fenêtre. 188 autres succès puis 61 délais dépassés consécutifs à partir de 122,94 s après la demande de mise hors tension. Total brut de 992 succès sur 1 053 requêtes. La série inclut le changement de montage prévu et ne constitue pas un essai de stabilité.
+
+## M092-J · 16 décembre 2026 · Remontage sans IR
+
+Branche firmware et référence distante contrôlées au commit `de1767d2393fa5f6e11b96cdce43a0ba228808ff`. L’opérateur a confirmé le remontage sans IR. Aucun téléversement et aucune modification du firmware. La première tentative sur `/api/sensors` a enregistré 21 délais dépassés, COM6 absent. Le relevé suivant a démarré après le retour de COM6. L’identité de la carte et le profil P26, XSHUT P25, mode portable ont été vérifiés en Wi-Fi.
+
+### Lecture simultanée sur 200,31 s
+
+1 587 réponses acceptées par le collecteur strict sur neuf routes. Aucune erreur HTTP pendant cette seconde capture. Durée de fonctionnement observée de 6 086 à 205 979 ms. Aucun redémarrage détecté, compteur de reconnexions à zéro. Aucune soumission IR. Les six autres routes ont été lues 20 fois chacune.
+
+| Route | Requêtes | Médiane (ms) | p95 (ms) | p99 (ms) | Maximum (ms) |
+|---|---:|---:|---:|---:|---:|
+| /api/sensors | 489 | 151,55 | 323,52 | 422,52 | 988,63 |
+| /api/actuators | 489 | 38,25 | 56,82 | 65,24 | 69,39 |
+| /api/telemetry | 489 | 39,05 | 58,40 | 65,25 | 319,90 |
+
+- P26 au niveau haut. Le compteur passe de 355 à 10 877 lectures. Écart maximal de 112 ms, aucun changement brut, appui ou relâchement. 101 publications distinctes de séquence 3 à 103 à zéro, période médiane 2 009 ms.
+- PIR indisponible sur 132 lectures pendant la mise en route. Première publication à 60 208 ms. Puis 248 observations actives et 109 au repos. Sur les 325 lectures de commande LED encadrées par deux états valides identiques du bouton et du PIR, 230 commandes allumées avec PIR actif et 95 éteintes au repos. Le contrôle porte sur la commande logicielle.
+- Télémètre sans cible de référence. Sur 121 publications distinctes, 113 valides de 6 à 1 438 mm et huit invalides, dont sept de statut 7 et une de statut 12. Les valeurs invalides sont exclues des distances. La variation de la scène ne permet pas de déduire une précision.
+
+Contrôle complémentaire de 39 requêtes réussies après la fenêtre principale. Dernier diagnostic à 237 778 ms, 12 592 lectures cumulées, zéro transition. Les gestes demandés et l’observation visuelle de la LED ne sont pas encore confirmés.

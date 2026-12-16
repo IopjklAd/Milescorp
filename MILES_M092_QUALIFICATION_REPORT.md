@@ -4,6 +4,12 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-J · Remontage du PIR, de la LED et du télémètre
+
+**PARTIAL**. L’émetteur IR reste débranché. Après 21 délais dépassés avant le retour de COM6, les neuf routes ont répondu correctement sur 1 587 requêtes en 200 secondes. La commande LED suit les états stables du PIR. Le télémètre publie 113 mesures valides sur 121 publications distinctes, sans distance de référence.
+
+Le compteur de P26 a atteint 12 592 lectures sans changement brut lors du contrôle complémentaire. Les trois appuis demandés sur le montage réassemblé restent à confirmer. Ce relevé seul ne démontre ni une nouvelle panne ni une interférence. Le succès obtenu bouton seul en M092-I reste acquis. La réception TV et la stabilité de 30 minutes avec IR restent à vérifier. [Preuves détaillées](MILES_M092_EVIDENCE.md).
+
 ## M092-I · Bouton seul sur P26
 
 **PASS pour le bouton seul, PARTIAL pour M092.** Un appui confirmé sur le premier montage n’a produit aucun changement brut. Après retrait des autres périphériques signalé par l’opérateur, les trois appuis et les trois relâchements sont visibles à la fois sur l’entrée P26 et dans les publications HTTP. Six transitions, retour au repos, aucune soumission IR. Le firmware est resté identique.

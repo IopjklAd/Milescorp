@@ -457,3 +457,7 @@ Conserver P26 et XSHUT P25. Aucun nouveau téléversement requis. Contrôler les
 ## H-M092-I · 16 décembre 2026 · Auteur Codex
 
 Conserver le chemin P26–GND qui a fonctionné. Refaire trois cycles après remise en place hors tension de la LED, du PIR et du télémètre. Ne pas interpréter le niveau numérique du PIR comme preuve de sa présence. La réception LG et la stabilité complète restent ouvertes. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-J · 16 décembre 2026 · Auteur Codex
+
+Maintenir le profil P26 et XSHUT P25. Comparer les compteurs après les gestes confirmés et vérifier la continuité du temps de fonctionnement. Ne pas imputer le niveau haut à un capteur sans essai contrôlé. IR débranché. [Preuves](../../MILES_M092_EVIDENCE.md).

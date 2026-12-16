@@ -432,3 +432,7 @@ PARTIAL. Variante bouton P26 et XSHUT P25 compilée, GPIO5 par défaut conservé
 ## M092-H · 15 décembre 2026 · Modifié-par Codex
 
 PARTIAL. Application P26 installée et vérifiée intégralement. 1 380 requêtes réussies, aucun front observé. Appuis à confirmer avant l’essai TV et la stabilité complète. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-I · 16 décembre 2026 · Modifié-par Codex
+
+PARTIAL. Sur GPIO26, un appui sans transition avant isolement, puis trois cycles réussis avec le bouton seul. Aucun changement de firmware. Les capteurs restent à réintégrer pour vérifier la reproductibilité. [Rapport](../../MILES_M092_QUALIFICATION_REPORT.md).

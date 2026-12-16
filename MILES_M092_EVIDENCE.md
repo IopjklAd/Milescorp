@@ -342,3 +342,33 @@ Source et référence distante vérifiées `700b0127ef9dc4d3507f1fb63077a82dbc3f
 - Bouton P26 haut, 1 047 à 10 568 lectures cumulées, écart maximal 112 ms. Zéro front brut, appui ou relâchement détecté. 90 publications distinctes valides de séquence 10 à 99 à la valeur 0, période médiane 2 008 ms. Appuis non confirmés sur cette fenêtre.
 - PIR indisponible sur 100 lectures initiales puis 324 lectures valides au repos. LED commandée éteinte sur les 424 observations. Aucune soumission IR.
 - Télémètre sans référence mesurée, 143 publications distinctes dont 127 valides entre 1 621 et 1 653 mm, médiane 1 634 mm. Les 16 lectures invalides de statut 7 sont exclues des distances. Aucune conclusion d’exactitude.
+
+## M092-I · 16 décembre 2026 · Recherche du défaut de lecture
+
+Départ vérifié sur la branche firmware au commit `78ebc8329bfc7e37837b5ed226cbbf82958f4fb2`. Même équipement et même profil P26 avec XSHUT P25. Aucun téléversement.
+
+L’opérateur signale que le bouton ne fonctionne toujours pas. Le temps de fonctionnement au début de la nouvelle capture (133 810 ms) est inférieur à celui de fin de la précédente (198 958 ms). Les compteurs ont été réinitialisés entre les deux séries. L’instant des appuis par rapport au redémarrage reste inconnu.
+
+Sur 8,33 s, 69 requêtes réussies sur neuf routes. Les 21 relevés du bouton indiquent 0. Le compteur passe de 7 366 à 7 796 lectures avec un écart maximal de 112 ms, niveau haut, aucun front, aucun appui ou relâchement. Le PIR change trois fois d’état. Dans les 16 cas où deux états identiques du bouton et du PIR encadrent la lecture des actionneurs, la commande LED suit le PIR. Aucune soumission IR.
+
+### Appui contrôlé sur P26
+
+L’opérateur a précisé que le bouton était toujours branché puis a confirmé un appui demandé de deux secondes. Le relevé de 240,5 s contient 729 requêtes réussies, 81 observations du bouton à 0 et une progression de 10 052 à 23 196 lectures brutes. Après confirmation, 39 autres requêtes réussies, durée de fonctionnement déjà à 436 572 ms et compteur final de 24 166 lectures. Le niveau brut reste haut, avec zéro changement, zéro appui et zéro relâchement. L’écart maximal entre deux lectures est de 112 ms.
+
+**FAIL fonctionnel sur le montage testé.** Le comptage des changements bruts précède le filtre de 50 ms dans `ButtonManager::update`. Le filtre ne peut donc pas expliquer à lui seul l’absence de changement brut. Le PIR étant actif sur les 11 observations finales, la commande LED déjà allumée ne permet pas de juger le bouton. Aucune conclusion de panne interne de la carte.
+
+### Bouton seul sur P26
+
+L’opérateur a indiqué ne laisser que le bouton sur P26 et confirmé trois appuis. Aucun essai par résistance seule. L’ESP32 indiquait déjà 645 939 ms de fonctionnement au début de la capture. Le test seul ne documente donc pas un démarrage à froid. Sur les 100 premières secondes, avant la coupure demandée pour remonter les capteurs, 804 requêtes réussies sur les neuf routes. De 37 722 à 46 126 lectures du bouton, six transitions brutes et trois cycles filtrés, état final relâché.
+
+| Cycle | Séquences appui et repos | Appui publié (ms depuis démarrage) | Repos publié (ms) | Durée publiée (ms) |
+|---|---|---:|---:|---:|
+| 1 | 363 et 364 | 725 348 | 726 312 | 964 |
+| 2 | 365 et 366 | 727 433 | 728 944 | 1 511 |
+| 3 | 367 et 368 | 730 181 | 731 396 | 1 215 |
+
+**PASS fonctionnel pour trois cycles**, sans validation d’un maintien exact de deux secondes. Les durées viennent des publications du firmware. Aucun rebond supplémentaire observé à la cadence de lecture. Le gestionnaire LED a commandé l’allumage pendant les appuis, sans observation optique sur ce montage. Zéro soumission IR.
+
+Le télémètre est indisponible sur les 248 lectures. Le PIR déclaré débranché produit tout de même 248 lectures marquées valides à zéro. Le gestionnaire lit un niveau numérique après temporisation, sans détection de présence physique. Ce zéro ne prouve aucune absence de mouvement.
+
+La capture a continué après cette fenêtre. 188 autres succès puis 61 délais dépassés consécutifs à partir de 122,94 s après la demande de mise hors tension. Total brut de 992 succès sur 1 053 requêtes. La série inclut le changement de montage prévu et ne constitue pas un essai de stabilité.

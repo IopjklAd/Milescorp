@@ -453,3 +453,7 @@ Téléversement P26 autorisé après contrôles. Attendre la confirmation du câ
 ## H-M092-H · 15 décembre 2026 · Auteur Codex
 
 Conserver P26 et XSHUT P25. Aucun nouveau téléversement requis. Contrôler les compteurs cumulés après trois appuis courts confirmés, sans reset. Séparer émission locale et réaction observée sur la TV. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-I · 16 décembre 2026 · Auteur Codex
+
+Conserver le chemin P26–GND qui a fonctionné. Refaire trois cycles après remise en place hors tension de la LED, du PIR et du télémètre. Ne pas interpréter le niveau numérique du PIR comme preuve de sa présence. La réception LG et la stabilité complète restent ouvertes. [Preuves](../../MILES_M092_EVIDENCE.md).

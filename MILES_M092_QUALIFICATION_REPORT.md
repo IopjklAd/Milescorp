@@ -1,8 +1,16 @@
 # M092 · Intégration du firmware ESP32 classique
 
-**PARTIAL · 15 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
+**PARTIAL · 16 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
+
+## M092-I · Bouton seul sur P26
+
+**PASS pour le bouton seul, PARTIAL pour M092.** Un appui confirmé sur le premier montage n’a produit aucun changement brut. Après retrait des autres périphériques signalé par l’opérateur, les trois appuis et les trois relâchements sont visibles à la fois sur l’entrée P26 et dans les publications HTTP. Six transitions, retour au repos, aucune soumission IR. Le firmware est resté identique.
+
+L’entrée P26 et le traitement des appuis ont donc fonctionné ensemble. La cause de l’échec initial reste indéterminée. Le comportement de P5 reste à part. La commande de LED est mesurée par logiciel, sans confirmation optique sur ce montage. Même débranché selon l’opérateur, le PIR est publié à zéro avec un statut valide. Le télémètre est bien indisponible.
+
+Il reste à refaire les gestes après remise en place des périphériques en conservant le bouton en place, puis à vérifier la réception TV et la stabilité complète. Les [preuves](MILES_M092_EVIDENCE.md) distinguent les mesures du bouton des délais dépassés pendant la remise en configuration.
 
 ## M092-H · Installation P26 et première capture
 

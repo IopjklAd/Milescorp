@@ -465,3 +465,7 @@ Maintenir le profil P26 et XSHUT P25. Comparer les compteurs après les gestes c
 ## H-M092-K · 16 décembre 2026 · Auteur Codex
 
 Garder le bouton sur P26. Comparer le montage sans télémètre avec le même PIR et la même LED, IR débranché. Une mesure indépendante du niveau à la broche serait nécessaire pour distinguer avec certitude le signal physique du résultat logiciel. Aucune nouvelle écriture sur la carte. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-L · 16 décembre 2026 · Auteur Codex
+
+Pour la comparaison suivante, conserver bouton P26 et LED P13 avec 220 Ω. Retirer le PIR hors tension, laisser le télémètre et l’IR débranchés. Le PIR déconnecté peut encore être publié comme valide. Utiliser les compteurs bruts et filtrés et vérifier la continuité du démarrage. [Preuves](../../MILES_M092_EVIDENCE.md).

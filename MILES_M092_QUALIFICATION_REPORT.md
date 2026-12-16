@@ -4,6 +4,12 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-L · Trois appuis sans télémètre
+
+**FAIL pour le bouton avec PIR et LED, PARTIAL pour M092.** Les trois appuis confirmés n’ont produit aucune transition brute sur P26. Le temps maximal entre lectures du bouton est passé de 112 ms à 23 ms sur ce démarrage. Le télémètre était indisponible sur les 439 relevés. La présence du module et la production de distances ne sont donc pas nécessaires pour reproduire le défaut. Son gestionnaire reste actif en recherche du module absent.
+
+Les 1 425 requêtes ont réussi. La commande LED suit les états stables du PIR, sans réaction visuelle rapportée pendant les appuis. La comparaison suivante doit conserver le bouton et la LED et retirer uniquement le PIR. Le test IR et la stabilité complète restent en attente. [Preuves détaillées](MILES_M092_EVIDENCE.md).
+
 ## M092-K · Appui confirmé avec les capteurs branchés
 
 **FAIL pour l’appui sur le montage réassemblé, PARTIAL pour M092.** L’opérateur a confirmé un appui sur P26. Le compteur a avancé de 5 131 lectures entre les relevés sans enregistrer le moindre changement de niveau. Les trois cycles réussis bouton seul restent acquis. L’anti-rebond et la LED ne suffisent pas à expliquer le défaut.

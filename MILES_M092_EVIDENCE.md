@@ -414,3 +414,26 @@ L’ancien double Arduino du test d’intégration associait au bouton toute ent
 - Les signaux, le réseau, le cœur ST et le temps sont simulés. Le pas de 50 ms ne reproduit ni les tensions, ni l’intégralité du pilote ESP32, ni les délais réels de la carte. Le défaut ne s’est pas reproduit dans ces conditions.
 
 Contrôle négatif local sur le double utilisé avec P26. Lecture sur P5, changement du mode de P26 en sortie et écriture sur cette entrée rejetés tous les trois. Relevé matériel ultérieur de 39 requêtes réussies avant isolement du télémètre, compteur de 42 251 lectures sans transition. La série comparative sans télémètre reste en attente.
+
+## M092-L · 16 décembre 2026 · Essai sans télémètre
+
+Base locale et distante vérifiée `4e1afad2f150c5de31bbe6b1491bd8b13e19cec5`. Même profil bouton P26, XSHUT P25, mode portable. Aucun changement de programme, aucune écriture sur la carte. Télémètre retiré selon l’opérateur, IR débranché.
+
+### Bouton, LED et PIR
+
+**FAIL pour les trois appuis confirmés.** L’opérateur n’a observé aucun changement de LED pendant les appuis. Durées demandées de deux secondes, sans mesure indépendante. Le diagnostic P26 rapporte 1 526 lectures au début et 16 823 à la fin, soit 15 297 lectures supplémentaires. Niveau haut, zéro transition brute, zéro appui et zéro relâchement. Les 91 publications distinctes du bouton sont restées à zéro. L’intervalle maximal entre lectures du bouton depuis le démarrage est de 23 ms sur ce test contre 112 ms au relevé M092-K.
+
+| Observation | Résultat |
+|---|---|
+| Collecteur HTTP strict | 1 425 réponses acceptées en 180,6 s sur neuf routes |
+| Temps de fonctionnement | 17 756 à 198 134 ms, aucun redémarrage détecté |
+| Télémètre | 439 lectures indisponibles, aucune distance numérique |
+| PIR | 104 lectures de mise en route, puis 245 actives et 90 au repos |
+| LED | 244 commandes allumées et 195 éteintes sur la capture entière |
+| IR | Zéro soumission, aucune réception TV évaluée |
+
+Sur les 303 lectures de commande LED encadrées par deux relevés stables et valides du PIR et du bouton, 225 commandes allumées correspondent au PIR actif et 78 commandes éteintes au repos. Les requêtes étant successives, la commande peut changer entre deux lectures. Ce relevé logiciel ne prouve pas l’allumage physique.
+
+Le défaut se produit sans acquisition de distance. Le gestionnaire du télémètre reste compilé et réessaie de joindre le capteur absent. L’essai exclut la nécessité de mesures actives du télémètre pour reproduire le défaut. Il ne prouve pas une défaillance du PIR, du bouton, du câblage ou du firmware.
+
+Un complément de 39 requêtes réussies sur le même démarrage confirme un compteur de 19 407 lectures sans changement brut. Le retrait du PIR reste à confirmer.

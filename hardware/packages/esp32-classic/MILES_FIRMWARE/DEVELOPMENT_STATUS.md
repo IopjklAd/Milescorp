@@ -169,3 +169,7 @@ PARTIAL. Remontage sans IR. Neuf routes accessibles, PIR et télémètre actifs.
 ## M092-K · 16 décembre 2026
 
 PARTIAL. Appui confirmé sans changement brut sur le montage réassemblé. Banc d’intégration renforcé, 473 contrôles réussis par profil. Cause encore indéterminée. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-L · 16 décembre 2026
+
+PARTIAL. Trois appuis sans transition sur P26 avec le télémètre retiré. Le collecteur strict a accepté 1 425 réponses. Aucun changement de programme. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

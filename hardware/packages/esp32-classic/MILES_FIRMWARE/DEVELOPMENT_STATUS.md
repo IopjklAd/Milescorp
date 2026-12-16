@@ -173,3 +173,7 @@ PARTIAL. Appui confirmé sans changement brut sur le montage réassemblé. Banc 
 ## M092-L · 16 décembre 2026
 
 PARTIAL. Trois appuis sans transition sur P26 avec le télémètre retiré. Le collecteur strict a accepté 1 425 réponses. Aucun changement de programme. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-M · 16 décembre 2026
+
+PARTIAL. Les trois appuis confirmés avec la LED n’ont produit aucune transition. Seconde série bouton seul en attente de confirmation des gestes. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

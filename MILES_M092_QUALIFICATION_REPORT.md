@@ -4,6 +4,14 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-M · Bouton P26 et LED puis bouton seul
+
+**PARTIAL.** Les trois appuis confirmés sur le premier montage ont échoué. Aucune transition de P26 et aucune commande d’allumage sur 444 observations. L’opérateur n’a vu aucune réaction de la LED. La déconnexion du PIR n’a pas été confirmée séparément.
+
+Sur le second montage annoncé avec le bouton seul, aucune transition n’est visible jusqu’à 67 918 lectures cumulées, sans confirmation des gestes sur cette seconde série. Le succès M092-I reste documenté. Les durées de fonctionnement sont compatibles avec un seul démarrage depuis M092-L. Ces résultats ne permettent pas d’attribuer le défaut à la LED, au PIR ou au firmware. [Preuves détaillées](MILES_M092_EVIDENCE.md).
+
+Aucune modification de production. Réception IR et stabilité du montage complet toujours en attente.
+
 ## M092-L · Trois appuis sans télémètre
 
 **FAIL pour le bouton avec PIR et LED, PARTIAL pour M092.** Les trois appuis confirmés n’ont produit aucune transition brute sur P26. Le temps maximal entre lectures du bouton est passé de 112 ms à 23 ms sur ce démarrage. Le télémètre était indisponible sur les 439 relevés. La présence du module et la production de distances ne sont donc pas nécessaires pour reproduire le défaut. Son gestionnaire reste actif en recherche du module absent.

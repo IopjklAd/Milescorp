@@ -437,3 +437,19 @@ Sur les 303 lectures de commande LED encadrées par deux relevés stables et val
 Le défaut se produit sans acquisition de distance. Le gestionnaire du télémètre reste compilé et réessaie de joindre le capteur absent. L’essai exclut la nécessité de mesures actives du télémètre pour reproduire le défaut. Il ne prouve pas une défaillance du PIR, du bouton, du câblage ou du firmware.
 
 Un complément de 39 requêtes réussies sur le même démarrage confirme un compteur de 19 407 lectures sans changement brut. Le retrait du PIR reste à confirmer.
+
+## M092-M · 16 décembre 2026 · Comparaison du bouton avec et sans LED
+
+Base locale et distante vérifiée `1055e39940cbd4db274a1485a32527987dc997bf`. Profil P26 avec XSHUT P25. Aucune modification du firmware ni nouvelle écriture sur la carte.
+
+### Montage annoncé avec bouton et LED
+
+**FAIL pour les trois appuis confirmés.** L’opérateur n’a observé aucune réaction de la LED. La commande logicielle est restée éteinte sur les 444 relevés. P26 au niveau haut, compteur de 33 147 à 48 384 lectures, soit 15 237 supplémentaires. Zéro transition brute, zéro appui et zéro relâchement. Intervalle maximal depuis le démarrage de 23 ms. Les 91 publications distinctes du bouton sont restées à zéro.
+
+En 180,4 secondes, 1 440 réponses HTTP acceptées sur les neuf routes. Aucune reconnexion ni soumission IR détectée. Télémètre indisponible sur les 444 lectures. L’entrée du PIR est restée à zéro. Le retrait du PIR avait été demandé, sans confirmation distincte de son état physique pendant cette série. Un niveau bas ne suffit pas à prouver son absence.
+
+Le temps de fonctionnement passe de 390 315 à 570 379 ms pendant cette capture. L’instant de démarrage estimé concorde à moins de 0,2 s avec celui de M092-L. La capture suivante commence à 588 661 ms, sans indice de redémarrage entre les deux. La comparaison porte sur les montages annoncés, sans validation de deux démarrages à froid.
+
+### Retour annoncé au bouton seul
+
+1 131 requêtes réussies sur les neuf routes en 140,5 secondes. Le compteur passe de 49 939 à 61 822 lectures. Sur 349 observations, 71 publications distinctes du bouton à zéro. Un complément de 39 requêtes réussies donne 67 918 lectures cumulées à 800 802 ms. Aucun front, appui ou relâchement détecté. L’opérateur a confirmé la préparation du montage. Les gestes pour cette seconde série restent à confirmer. Ce relevé ne peut donc pas être classé comme un échec d’appui. Aucune émission IR demandée.

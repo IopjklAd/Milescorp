@@ -469,3 +469,7 @@ Garder le bouton sur P26. Comparer le montage sans télémètre avec le même PI
 ## H-M092-L · 16 décembre 2026 · Auteur Codex
 
 Pour la comparaison suivante, conserver bouton P26 et LED P13 avec 220 Ω. Retirer le PIR hors tension, laisser le télémètre et l’IR débranchés. Le PIR déconnecté peut encore être publié comme valide. Utiliser les compteurs bruts et filtrés et vérifier la continuité du démarrage. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-M · 16 décembre 2026 · Auteur Codex
+
+Conserver le bouton seul P26–GND. Relever les compteurs après confirmation des gestes et contrôler la continuité de la durée de fonctionnement. Ne pas déduire la présence physique du PIR de la seule lecture numérique. [Preuves](../../MILES_M092_EVIDENCE.md).

@@ -473,3 +473,7 @@ Pour la comparaison suivante, conserver bouton P26 et LED P13 avec 220 Ω. Retir
 ## H-M092-M · 16 décembre 2026 · Auteur Codex
 
 Conserver le bouton seul P26–GND. Relever les compteurs après confirmation des gestes et contrôler la continuité de la durée de fonctionnement. Ne pas déduire la présence physique du PIR de la seule lecture numérique. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-N · 17 décembre 2026 · Auteur Codex
+
+Conserver le bouton sur P26 et XSHUT sur P25. Relever les compteurs après remise en place de la LED, du PIR et du télémètre, IR débranché. Vérifier si l’écart de lecture réapparaît sous HTTP. Aucun changement de programme. [Preuves](../../MILES_M092_EVIDENCE.md).

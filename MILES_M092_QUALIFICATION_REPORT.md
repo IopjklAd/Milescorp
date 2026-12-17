@@ -1,8 +1,16 @@
 # M092 · Intégration du firmware ESP32 classique
 
-**PARTIAL · 16 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
+**PARTIAL · 17 décembre 2026** · Branche `feature/miles-firmware-v0.1.0` · Candidat `0.1.0-dev.2`
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
+
+## M092-N · Contrôle du bouton P26 les 16 et 17 décembre
+
+**PARTIAL.** Le 17 décembre, bouton seul, les trois gestes confirmés ont produit six transitions et trois cycles complets. Le firmware a publié des appuis de 868, 899 et 1 071 ms. La LED externe était débranchée. Voir les [preuves détaillées](MILES_M092_EVIDENCE.md).
+
+Le 16 décembre, la série en attente de confirmation en M092-M avait échoué malgré trois gestes. P26 a ensuite détecté un niveau bas avec une résistance puis un maintien au démarrage et le relâchement du bouton. Trois cycles supplémentaires ont été comptés correctement. Après un redémarrage bouton relâché, trois gestes ont produit quatre cycles. L’appui de contrôle suivant a été compté une seule fois.
+
+La cause des échecs intermittents reste ouverte. Le 17 décembre, un intervalle de 514 ms entre lectures a été observé autour d’une requête HTTP lente. Les trois appuis ont été détectés malgré ce délai. Le programme et son filtre restent inchangés. La validation après remontage, la réception TV et la stabilité de 30 minutes avec tous les périphériques restent à vérifier.
 
 ## M092-M · Bouton P26 et LED puis bouton seul
 

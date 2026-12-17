@@ -453,3 +453,51 @@ Le temps de fonctionnement passe de 390 315 à 570 379 ms pendant cette capture.
 ### Retour annoncé au bouton seul
 
 1 131 requêtes réussies sur les neuf routes en 140,5 secondes. Le compteur passe de 49 939 à 61 822 lectures. Sur 349 observations, 71 publications distinctes du bouton à zéro. Un complément de 39 requêtes réussies donne 67 918 lectures cumulées à 800 802 ms. Aucun front, appui ou relâchement détecté. L’opérateur a confirmé la préparation du montage. Les gestes pour cette seconde série restent à confirmer. Ce relevé ne peut donc pas être classé comme un échec d’appui. Aucune émission IR demandée.
+
+## M092-N · Mesures du 16 décembre 2026 et reprise du 17 décembre
+
+Référence de départ locale et distante vérifiée `91435ce8495d14d9e03e34a1219a1df66d5cfa36`. Profil P26 avec XSHUT P25. Relecture des captures conservées. Aucune nouvelle écriture sur la carte.
+
+### Bouton seul, fin de M092-M
+
+**FAIL sur les trois appuis confirmés après la première publication.** De 49 939 à 79 986 lectures cumulées, soit 30 047 lectures supplémentaires sans transition brute, appui ni relâchement. L’écart maximal entre deux lectures est de 23 ms. Aucun indice de remise à zéro. Le dernier contrôle comprend 54 réponses acceptées, dont 16 relevés du bouton à zéro. Les instants de démarrage estimés à partir des trois journaux concordent à moins de 0,2 s près.
+
+### Résistance seule, puis bouton maintenu au démarrage
+
+Le test déclaré avec 220 Ω entre P26 et GND donne 39 réponses valides dont 11 lectures du bouton à 1. Niveau brut bas, commande LED active. Trois transitions cumulées ont eu lieu entre les captures. La carte ne montre pas de remise sous tension pour cet essai. La détection du niveau bas est établie, sans mesure électrique indépendante. L’essai distinct avec la résistance au bout des deux fils du bouton s’est révélé irréalisable, il n’a pas été effectué.
+
+Après déconnexion USB vérifiée puis retour de COM6, bouton maintenu au démarrage selon l’opérateur. Deux captures se chevauchent sur le même démarrage (105 et 345 requêtes acceptées). De 8 à 51 s, le niveau est bas, l’état publié vaut 1, aucun changement brut. À 66 s, un relâchement est enregistré, sans appui compté car le bouton était maintenu dès l’initialisation. Les 11 lectures du contrôle suivant donnent 0. **PASS pour le maintien et le relâchement.**
+
+Sur ce démarrage, 1 038 requêtes réussies avant trois appuis confirmés, puis 39 requêtes de contrôle. Entre les diagnostics à 208 130 et 253 637 ms, les compteurs passent de 1 à 7 transitions, de 0 à 3 appuis et de 1 à 4 relâchements. **PASS pour le comptage des trois cycles.** Ils ont eu lieu entre les captures. Leur durée individuelle reste inconnue.
+
+### Redémarrage demandé avec bouton relâché
+
+**FAIL pour le décompte exact.** Trois gestes annoncés, quatre appuis et quatre relâchements comptés. Les deux premiers états appuyés publiés durent 936 et 951 ms.
+
+| Temps depuis démarrage (ms) | Source | Observation lors du troisième geste |
+|---:|---|---|
+| 38 801 | Capteurs | Séquence 23, état appuyé |
+| 39 688 | Diagnostic | Cinq transitions, trois appuis et deux relâchements |
+| 39 897 | Capteurs | Séquence 25, état appuyé à nouveau |
+| 40 158 | Capteurs | Séquence 26, état relâché |
+| 40 168 | Diagnostic | Huit transitions, quatre appuis et quatre relâchements |
+
+La séquence 24 n’a pas été lue. Le dernier état appuyé publié dure 261 ms. Les transitions brutes précèdent le filtre de 50 ms. Les journaux ne permettent pas d’établir l’origine électrique du cycle supplémentaire. Aucun ajustement du filtre.
+
+**PASS pour le geste de contrôle isolé.** Un seul appui supplémentaire confirmé, publication à 119 955 ms, repos à 122 553 ms. Durée publiée de 2 598 ms. Les compteurs passent de huit à dix transitions, de quatre à cinq cycles. La capture de 210,4 s qui inclut le redémarrage volontaire et ce contrôle totalise 1 636 succès sur 1 638 requêtes. Les deux délais dépassés sur les capteurs puis les actionneurs coïncident avec le redémarrage. Aucune soumission IR.
+
+### 17 décembre · Bouton seul après mise sous tension
+
+Montage confirmé par l’opérateur. **PASS pour les trois gestes annoncés.** Les compteurs partent de zéro et atteignent six transitions brutes, trois appuis et trois relâchements. Les durées ci-dessous mesurent les états publiés, sans mesure mécanique indépendante.
+
+| Cycle | Séquences | Appui (ms depuis démarrage) | Repos (ms) | Durée (ms) |
+|---|---|---:|---:|---:|
+| 1 | 51 et 52 | 100 336 | 101 204 | 868 |
+| 2 | 53 et 54 | 103 116 | 104 015 | 899 |
+| 3 | 55 et 56 | 106 038 | 107 109 | 1 071 |
+
+La commande logicielle de LED est active sur six observations. L’opérateur n’a observé aucun allumage et indique que seul le bouton est branché. Le télémètre est indisponible sur les 347 relevés, avec erreur `sensor_absent` vérifiée séparément. P27 à zéro après la garde initiale ne qualifie pas le PIR absent.
+
+Le maximum cumulé entre lectures du bouton passe de 22 à 514 ms entre deux diagnostics qui encadrent une requête `/api/echo` de 538,69 ms. Le traitement HTTP et la lecture du bouton partagent la boucle principale. La coïncidence temporelle ne prouve pas la cause du délai. Un appui plus court que cet intervalle peut passer inaperçu. Aucun des trois gestes annoncés n’a été perdu ici.
+
+Les journaux contiennent 1 123 réponses acceptées sur les neuf routes puis 56 délais dépassés pendant la coupure destinée au remontage (1 179 requêtes au total). COM6 a disparu. Aucune soumission IR.

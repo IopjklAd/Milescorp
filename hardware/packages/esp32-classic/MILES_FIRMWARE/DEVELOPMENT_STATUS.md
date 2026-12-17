@@ -177,3 +177,7 @@ PARTIAL. Trois appuis sans transition sur P26 avec le télémètre retiré. Le c
 ## M092-M · 16 décembre 2026
 
 PARTIAL. Les trois appuis confirmés avec la LED n’ont produit aucune transition. Seconde série bouton seul en attente de confirmation des gestes. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-N · 17 décembre 2026
+
+PARTIAL. Trois appuis sur trois le 17 décembre avec le bouton seul. Échecs intermittents antérieurs conservés, dont un cycle supplémentaire. Écart de lecture maximal de 514 ms observé. Remontage à vérifier avant la réception TV et la stabilité. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).

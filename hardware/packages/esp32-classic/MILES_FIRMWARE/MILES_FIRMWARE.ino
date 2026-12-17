@@ -144,8 +144,7 @@ void loop() {
   irManager.update();
 #endif
   Outputs outputs = irManager.status();
-  ledManager.update(wifiManager.isConnected(), pir.valid && pir.reading,
-                    button.valid && button.reading, outputs.busy);
+  ledManager.update(wifiManager.isConnected(), button.valid && button.reading, outputs.busy);
   outputs.led = ledManager.isOn();
   httpServer.setOutputs(outputs);
   httpServer.setMotionReading(pir);

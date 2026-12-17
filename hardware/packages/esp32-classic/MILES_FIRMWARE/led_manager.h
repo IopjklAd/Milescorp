@@ -4,7 +4,7 @@
 class LedManager {
 public:
   void begin();
-  void update(bool connected, bool motion, bool pressed, bool sending);
+  void update(bool connected, bool pressed, bool sending);
   bool isOn() const { return on; }
 private:
   bool on = false;

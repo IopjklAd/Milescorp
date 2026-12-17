@@ -4,6 +4,16 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-O · 17 décembre 2026 · La LED ne réagit plus au mouvement
+
+**PASS pour la modification demandée. M092 reste PARTIAL.** Le PIR continue de publier les mouvements. La LED verte indique les appuis, les émissions IR en cours et la perte de connexion Wi-Fi. Le firmware installé sur l’ESP32 classique conserve P26 pour le bouton et P25 pour XSHUT.
+
+Avec mouvement et bouton relâché, les 224 contrôles comparables avant installation commandaient l’allumage. Après installation, les 250 contrôles comparables indiquent une LED éteinte. Les quatre appuis confirmés par l’opérateur correspondent à quatre cycles enregistrés et la LED a réagi. La capture de 210,69 secondes a donné 1 668 réponses HTTP conformes sur neuf routes.
+
+Les deux profils ont réussi chacun 474 contrôles natifs. Le collecteur a passé ses 19 tests. Malgré des interruptions série, la vérification indépendante des 1 092 000 octets de l’application a réussi. Les [preuves](MILES_M092_EVIDENCE.md) détaillent le transfert et les latences. Les incidents précédents du bouton restent documentés.
+
+L’essai sur le LG est prévu avec le bouton et l’émetteur seuls. La stabilité de 30 minutes avec tous les périphériques reste distincte. Aucune réception TV n’est déduite des essais sur PC.
+
 ## M092-N · Contrôle du bouton P26 les 16 et 17 décembre
 
 **PARTIAL.** Le 17 décembre, bouton seul, les trois gestes confirmés ont produit six transitions et trois cycles complets. Le firmware a publié des appuis de 868, 899 et 1 071 ms. La LED externe était débranchée. Voir les [preuves détaillées](MILES_M092_EVIDENCE.md).

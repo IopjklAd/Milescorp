@@ -46,7 +46,7 @@ void tick(unsigned long now, const char* label = nullptr) {
 }
 
 // New process, all managers enabled. Exercise the same button with a quiet
-// PIR, a high PIR masking the LED, then a changing PIR during I2C loss.
+// PIR, a high PIR independent of the LED, then motion during I2C loss.
 int combined() {
   const char* labels[] = {"down1", "up1", "down2", "up2", "down3", "up3"};
   unsigned next = 0;
@@ -59,7 +59,7 @@ int combined() {
     if (t >= 61000) {
       const auto& d = buttonManager.diagnostics();
       if (d.rawLow != (buttonLevel == LOW)) return 7;
-      if (ledLevel != (motionManager.lastReading().reading || buttonManager.lastReading().reading))
+      if (ledLevel != buttonManager.lastReading().reading)
         return 8;
     }
   }
@@ -135,6 +135,8 @@ int main(int argc, char** argv) {
   txDone = true;
   tick(60160, "tx_complete");
   if (irManager.status().completed != 1) return 2;
+  // Motion stays active after TX. Only the button or TX can light the online LED.
+  if (!motionManager.lastReading().reading || ledLevel != LOW || ledManager.isOn()) return 10;
   tick(62080, "periodic");
   pirLevel = LOW;
   tick(62081);

@@ -477,3 +477,7 @@ Conserver le bouton seul P26–GND. Relever les compteurs après confirmation de
 ## H-M092-N · 17 décembre 2026 · Auteur Codex
 
 Conserver le bouton sur P26 et XSHUT sur P25. Relever les compteurs après remise en place de la LED, du PIR et du télémètre, IR débranché. Vérifier si l’écart de lecture réapparaît sous HTTP. Aucun changement de programme. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-O · 17 décembre 2026 · Auteur Codex
+
+Conserver le profil portable bouton P26, XSHUT P25. Le PIR reste publié sans effet sur la LED. L’essai LG avec bouton et émetteur seuls doit distinguer soumission, fin locale et réception observée. Ne pas le confondre avec la stabilité tous périphériques. [Preuves](../../MILES_M092_EVIDENCE.md).

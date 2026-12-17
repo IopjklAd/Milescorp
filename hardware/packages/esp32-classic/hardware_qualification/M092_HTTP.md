@@ -24,7 +24,7 @@ Une requête HTTP lit le cache. Elle ne crée aucune publication. Les acquisitio
 
 ### Actionneurs
 
-- `led.commanded_on` décrit l’ordre logique. La LED clignote hors connexion avec basculement toutes les 500 ms. Mouvement, appui ou émission en cours imposent l’allumage. Connectée et au repos, elle est éteinte. Une émission courte peut passer entre deux interrogations.
+- `led.commanded_on` décrit l’ordre logique. La LED clignote hors connexion avec basculement toutes les 500 ms. Depuis M092-O, un appui ou une émission en cours impose l’allumage. Le mouvement reste publié dans les capteurs sans commander la LED. En ligne, bouton relâché et hors émission, elle reste éteinte. Une émission courte peut passer entre deux interrogations.
 - `ir.armed`, `busy`, `fault` sont des booléens. `submitted` et `completed_local` comptent les soumissions acceptées et les fins locales du périphérique RMT. **`received` vaut toujours null**. L’appareil récepteur doit être observé indépendamment.
 - Profil série par défaut uniquement. Pour un essai autorisé sur appareil identifié, série locale 115200 bauds, lignes LF ou CRLF. `ARM IR` ouvre une fenêtre de cinq secondes pour une seule ligne `NEC AA CC` avec adresse et commande de deux chiffres hexadécimaux majuscules. Aucun code cible prédéfini. NEC standard 8 bits uniquement, octets complémentés, sans répétition. Toute commande non conforme consomme l’armement. Un défaut RMT bloque les envois jusqu’au redémarrage. Le délai de surveillance est de 250 ms.
 - Le diagnostic des capacités expose le profil PIR, la broche, l’activation du témoin et l’armement courant de l’IR. Il ne prouve ni le raccordement ni le résultat physique.
@@ -58,7 +58,7 @@ Le profil par défaut utilise toujours la console série. La variante portable s
 3. Attendre au moins 500 ms et moins de 5 s, puis faire un appui de 150 ms incluses à moins de 2 s. Le relâchement final soumet au maximum une trame NEC Volume + (04, 02) par démarrage. Aucun autre code accessible par ce geste.
 4. Si le réseau est perdu, si le bouton est indisponible ou périmé, ou si les délais expirent, l’armement est annulé. Une tentative d’envoi consomme l’essai même si RMT renvoie une erreur. Aucun envoi au redémarrage. Un redémarrage réinitialise le droit à un nouveau geste complet.
 
-Les durées concernent le niveau filtré. La LED indique aussi le PIR et ne sert donc pas d’accusé de réception. Comparer les compteurs avant et après le geste et observer le téléviseur séparément. Le mode portable est réservé au banc, avec surveillance de l’opérateur.
+Les durées concernent le niveau filtré. La LED indique la commande locale et ne confirme pas la réception IR. Comparer les compteurs avant et après le geste et observer le téléviseur séparément. Le mode portable est réservé au banc, avec surveillance de l’opérateur.
 
 ## Diagnostic du bouton · 15 décembre 2026
 

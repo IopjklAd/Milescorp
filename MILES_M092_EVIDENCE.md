@@ -501,3 +501,63 @@ La commande logicielle de LED est active sur six observations. L’opérateur n�
 Le maximum cumulé entre lectures du bouton passe de 22 à 514 ms entre deux diagnostics qui encadrent une requête `/api/echo` de 538,69 ms. Le traitement HTTP et la lecture du bouton partagent la boucle principale. La coïncidence temporelle ne prouve pas la cause du délai. Un appui plus court que cet intervalle peut passer inaperçu. Aucun des trois gestes annoncés n’a été perdu ici.
 
 Les journaux contiennent 1 123 réponses acceptées sur les neuf routes puis 56 délais dépassés pendant la coupure destinée au remontage (1 179 requêtes au total). COM6 a disparu. Aucune soumission IR.
+
+## M092-O · 17 décembre 2026 · LED indépendante du PIR
+
+Référence locale et distante initiale `2bfbbea201abc30162374a1f3c38c73c94e803b3`, ESP32 classique, bouton P26, XSHUT P25, profil portable. IR débranché.
+
+### Montage réassemblé avant modification
+
+L’opérateur a confirmé le montage et observé une réaction de la LED. La demande portait sur trois appuis. Les compteurs ont enregistré quatre cycles, huit changements bruts et un retour au repos. Faute de décompte physique explicite, le quatrième cycle ne peut pas être classé comme un double comptage certain.
+
+| Cycle | Appui publié (ms) | Relâchement (ms) | Durée publiée (ms) |
+|---|---:|---:|---:|
+| 1 | 65 209 | 65 698 | 489 |
+| 2 | 66 692 | 67 322 | 630 |
+| 3 | 78 735 | 79 187 | 452 |
+| 4 | 79 918 | 80 802 | 884 |
+
+Les 2 091 requêtes en 260,2 secondes ont passé les contrôles stricts sur neuf routes. Aucun redémarrage détecté, aucune soumission IR. Intervalle maximal entre lectures du bouton de 112 ms. Première publication du PIR après 60 256 ms, puis alternance des deux niveaux. La LED a été commandée allumée lors de mouvements sans appui. Télémètre actif sur 645 lectures et 131 publications distinctes, toutes de statut 0, de 4 à 32 mm, médiane 11 mm. Cette scène sans distance de référence ne valide pas l’exactitude.
+
+### Changement et essais sur PC
+
+À la demande de l’opérateur, suppression de l’entrée mouvement de `LedManager::update`. Le sketch continue à transmettre les relevés du PIR au serveur HTTP. L’appui, la transmission IR en cours et le clignotement hors connexion sont conservés. Le code de lecture du bouton et l’anti-rebond restent inchangés.
+
+Le banc d’intégration vérifie l’indépendance de la sortie LED avec le PIR haut, y compris au terme d’une émission simulée, et la publication du mouvement. Le test du gestionnaire contrôle l’extinction au relâchement. Le profil P26 avec XSHUT P25 portable et le profil P5 avec XSHUT P16 série réussissent chacun 474 contrôles natifs. Il s’agit des mêmes assertions sur deux profils. Deux rejeux des neuf routes et des 19 instantanés initiaux ont réussi. Les 19 tests synthétiques du collecteur passent.
+
+### Compilation privée et transfert
+
+Compilation propre avec `-ButtonGpio 26 -XshutGpio 25 -VolumeTest`. Programme de 1 091 836 octets sur 1 310 720 (83 %), globales de 61 932 sur 327 680 (18 %). Application de 1 092 000 octets. Vérifications réussies sur les 99 entrées sources, le fichier privé local, les options, la table de partitions, la copie du binaire, la somme et le hachage de l’image. Aucun binaire ni identifiant réseau publié.
+
+Après autorisation explicite, identification du même ESP32-D0WD-V3 révision 3.1 avec flash de 4 Mo. Transfert de l’application seule à partir de `0x10000`, par lots avec reprise des blocs conformes à 115 200 bauds. Interruptions série au premier lot et après 16, 20, 24 puis 56 blocs. Les contrôles d’identité qui n’ont pas abouti ont suspendu la reprise. La cause des interruptions n’est pas établie.
+
+Après remise en mode BOOT par l’opérateur, reprise au bloc 57. Nouvelle interruption après 80 blocs et trois lots en échec après 84 blocs. La reprise bloc par bloc a abouti. Au total, neuf échecs de lots conservés au journal local. **89 blocs sur 89 acceptés et vérification indépendante des 1 092 000 octets par `verify-flash` avec code retour 0.** Une seule ligne de reset observée au redémarrage demandé. Démarrage ESP32 classique 0.1.0-dev.2, P26 avec rappel interne, XSHUT P25 et profil portable confirmés sur la liaison série. Wi-Fi rétabli. Aucun changement de câblage requis.
+
+### Vérification physique après installation, émetteur IR débranché
+
+**PASS pour la séparation PIR et LED.** L’opérateur confirme le fonctionnement de la LED. La vérification suivante compare chaque commande HTTP encadrée par deux relevés capteurs identiques pour le bouton et le PIR, après la garde initiale du PIR. Les lectures HTTP sont successives. Ces observations se répètent sur un même mouvement et ne comptent pas des événements physiques indépendants.
+
+| Bouton | Mouvement | LED commandée | Observations après installation |
+|---|---|---|---:|
+| Relâché | Oui | Éteinte | 250 |
+| Relâché | Non | Éteinte | 123 |
+| Appuyé | Oui | Allumée | 2 |
+| Appuyé | Non | Allumée | 2 |
+
+Avant modification, les 224 observations comparables avec PIR actif et bouton relâché commandaient l’allumage. Après modification, aucune sur 250. La capture montre huit changements bruts et quatre cycles filtrés, avec des durées publiées de 704, 844, 908 et 1 599 ms. Le quatrième appui commence 2 926 ms après la fin du troisième. L’opérateur a confirmé quatre appuis, dont le dernier plus long. **PASS pour les quatre cycles sur cette série.**
+
+1 668 requêtes acceptées sur les neuf routes en 210,69 s. Aucun redémarrage, aucune reconnexion relevée, aucune soumission IR. Sur 514 lectures du télémètre, 105 publications distinctes, valides selon le capteur, de 1 à 9 mm, sans référence de distance. Écart maximal entre échantillons du bouton de 112 ms. Mémoire libre observée de 209 272 à 213 044 octets.
+
+| Route | Requêtes | p50 (ms) | p95 (ms) | p99 (ms) | Maximum (ms) |
+|---|---:|---:|---:|---:|---:|
+| / | 21 | 42,39 | 51,97 | 57,33 | 57,33 |
+| /api/actuators | 514 | 44,04 | 62,60 | 96,71 | 520,47 |
+| /api/capabilities | 21 | 45,61 | 56,19 | 62,86 | 62,86 |
+| /api/echo | 21 | 43,86 | 65,17 | 67,51 | 67,51 |
+| /api/health | 21 | 43,68 | 62,99 | 64,60 | 64,60 |
+| /api/ping | 21 | 42,07 | 59,62 | 74,46 | 74,46 |
+| /api/sensors | 514 | 170,66 | 289,99 | 309,82 | 454,61 |
+| /api/status | 21 | 43,36 | 66,50 | 75,06 | 75,06 |
+| /api/telemetry | 514 | 44,25 | 63,83 | 85,33 | 1 428,96 |
+
+Le maximum de télémétrie est une latence de bout en bout. Il ne prouve pas une interruption d’échantillonnage de durée équivalente. Cette courte série ne remplace pas la stabilité avec l’émetteur raccordé.

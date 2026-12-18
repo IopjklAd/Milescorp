@@ -632,3 +632,41 @@ Première compilation native interrompue par un objet temporaire manquant à l�
 Sur doubles, contrôle de la trame Volume + 04 FB 02 FD, de trois cycles bouton avec PIR et perte I²C, du maintien, de la reprise après relâchement, des entrées invalides et de l’absence de relance automatique après erreur. Aucune commande série traitée dans ce profil.
 
 Compilation privée ESP32 classique, 1 091 824 octets. Vérification des 99 fichiers sources, de la configuration locale par comparaison sans affichage, des options, des partitions, de l’identité des deux copies du binaire, du marqueur de profil, de la somme de contrôle et du SHA-256 de validation. Ces vérifications hors ligne ne prouvent ni l’écriture sur la carte ni la réception TV.
+
+## M092-R · 18 décembre 2026 · Installation du profil P26 à appui simple
+
+Application privée issue des sources c12343946317b065c42ccec8c408662878ed7911. Accord de téléversement reçu. 99 entrées sources comparées, configuration privée et options vérifiées, partition et empreinte de validation contrôlées. Identité de l’ESP32 classique D0WD-V3 révision 3.1, flash 4 Mo et identifiant privé conformes sur COM6.
+
+### Installation sur USB du PC
+
+Lancement initial du programme de transfert en mémoire vive sans réponse. Nouvelle identification réussie. Journal de transfert avec 15 échecs de lots et 16 départs ou reprises. L’essai à 57 600 bauds a échoué à la connexion. Les changements de câble ont inclus une phase avec voyant allumé et CP210x absent de Windows, suivie du retour sur COM6 en mode normal 0x13. Reprise après intervention BOOT. La cause des interruptions n’est pas attribuée à un seul composant.
+
+Les 89 blocs de l’application à partir de 0x10000 ont été acceptés, avec comparaison des blocs présents. Fin à 115 200 bauds. Vérification indépendante verify-flash sur 1 091 824 octets, code retour 0. Un redémarrage commandé, bandeaux classique, dev.2, P26, XSHUT P25 et profil M092-Q confirmés. Aucune autre partition écrite.
+
+### Bouton sans émetteur
+
+Capture de 145,939 s sur neuf routes. 771 réponses conformes sur 771, aucun changement de démarrage. Sur 187 réponses capteurs, médiane 163,47 ms, P95 281,47 ms, P99 298,87 ms et maximum 369,44 ms. Dernier diagnostic avec 13 797 lectures P26, 12 fronts bruts, 5 appuis et 5 relâchements filtrés, écart maximal 23 ms. Compteurs de soumission et de fin locale de 0 à 5. Aucun défaut RMT observé.
+
+Les trois premiers cycles ont produit successivement les compteurs 1, 2 et 3. Les deux maintiens dépassant quatre secondes n’ont pas provoqué de répétition visible. Le compteur passe ensuite de 3 à 5 entre deux interrogations. L’opérateur a confirmé deux gestes supplémentaires après les trois premiers. Aucun test optique possible sur ce montage.
+
+### Grove 101020026 sur P4 et caméra
+
+Sur BreadVolt, 804 requêtes conformes sur 804 en 152,462 s, sans redémarrage détecté. 14 992 lectures internes du bouton, 12 fronts bruts et cinq cycles filtrés. Les compteurs de soumission et de fin locale passent ensemble de 0 à 1, 2, 3, 4 puis 5 aux interrogations commencées à +57,317, +59,311, +61,487, +63,216 et +65,920 s. Aucun défaut signalé. L’opérateur a vu un éclair par appui à la caméra. Aucune mesure de fréquence ni de contenu de trame par ce procédé.
+
+### LG 49LF5400-ZB sur le profil M092-Q
+
+Avant le déplacement, les compteurs à 5 appartiennent au test caméra. Après changement de démarrage, la première télémétrie à +95,152 s rapporte 0 appui, 0 relâchement. L’instant indiqué est le début de la requête du PC. Les routes télémétrie et actionneurs sont lues successivement.
+
+| Télémétrie (s) | Appuis filtrés | Relâchements | Soumissions et fins locales de la lecture actionneurs voisine |
+|---:|---:|---:|---:|
+| 95,152 | 0 | 0 | 0 |
+| 97,230 | 2 | 2 | 2 |
+| 99,197 | 6 | 6 | 6 |
+| 101,410 | 10 | 10 | 10 |
+| 103,502 | 12 | 11 | 12 |
+| 109,285 | 12 | 11 | 12 |
+| 111,229 | 12 | 12 | 12 |
+
+Sur cette fenêtre, 32 fronts bruts au dernier diagnostic pour 12 cycles filtrés. Le compteur reste à 12 pendant le maintien et au relâchement. L’opérateur confirme avoir réalisé 12 appuis et observé le passage de 0 à 12 sur le téléviseur. **PASS fonctionnel pour Volume + sur cet appareil**, sur la série complète. Seule la variation totale est rapportée. Ni fréquence réelle ni portée maximale mesurées. Aucun autre code testé.
+
+La fenêtre de +95,061 à +117,395 s incluses, selon le début de requête, contient 102 réponses conformes sur 102. Sur la capture complète de 321,006 s, déplacement et changements d’alimentation compris, 526 réponses conformes et 107 expirations sur 633 requêtes. Deux changements de démarrage détectés à +95,061 et +162,509 s. Le second survient après l’essai et sa cause n’est pas confirmée. Aucune conclusion d’endurance sur cette capture.

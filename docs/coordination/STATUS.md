@@ -472,3 +472,7 @@ L’opérateur confirme que la batterie de la BreadVolt était épuisée lors de
 ## M092-Q · 18 décembre 2026 · Modifié-par Codex
 
 M092-Q · Profil local P26 à appui simple compilé et vérifié. 481 contrôles natifs réussis pour chacun des trois profils. Téléversement et essai réel en attente. M092 reste PARTIAL.
+
+## M092-R · 18 décembre 2026 · Modifié-par Codex
+
+PASS Volume + sur LG 49LF5400-ZB. Application intégralement vérifiée, 12 cycles et 12 commandes, volume de 0 à 12. M092 reste PARTIAL pour la stabilité, la LED et la métrologie.

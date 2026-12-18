@@ -4,6 +4,16 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-R · 18 décembre 2026 · Volume + confirmé sur LG 49LF5400-ZB
+
+[Compte rendu complet de la campagne M092](MILES_M092_COMPTE_RENDU.md)
+
+**PASS pour la commande locale par appui sur le téléviseur testé. M092 reste PARTIAL.** L’opérateur confirme 12 appuis sur le bouton et une augmentation du volume de 0 à 12. Sur le même démarrage, le diagnostic a enregistré 12 appuis filtrés, 12 relâchements, 12 soumissions et 12 fins locales. Le dernier maintien n’a pas répété la commande. L’observation de l’écran complète les compteurs, sans accusé de réception électronique ni relevé vidéo individuel des 12 changements.
+
+Le profil M092-Q installé et vérifié sur l’ESP32 classique utilise P26 pour le bouton, P4 pour le Grove 101020026 et une commande NEC Volume + par appui. Il fonctionne aussi sans Wi-Fi. Le test caméra a montré un éclair par appui selon l’opérateur. Les [preuves](MILES_M092_EVIDENCE.md) distinguent le bouton seul, l’essai optique et l’essai TV. Le premier essai LG de M092-P reste un échec documenté. La cause de la différence de résultat n’est pas établie.
+
+Le résultat porte sur le banc mobile avec bouton et émetteur. Il reste à contrôler la LED verte, à diagnostiquer le redémarrage inattendu de M092-P et à reprendre les 30 minutes avec tous les périphériques sous alimentation continue. La fiabilité de la liaison de programmation USB reste à surveiller.
+
 ## M092-Q · 18 décembre 2026 · Une commande Volume + par appui
 
 **PASS logiciel, matériel en attente.** Le [profil à appui simple](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) envoie Volume + au passage à l’état appuyé après filtrage de 50 ms. Le relâchement permet une nouvelle commande. Aucun redémarrage nécessaire. Le mode fonctionne sans réseau et conserve le même code NEC candidat. Un appui maintenu au démarrage doit être relâché avant usage.

@@ -493,3 +493,7 @@ L’opérateur confirme que la batterie de la BreadVolt était épuisée lors de
 ## H-M092-Q · 18 décembre 2026 · Auteur Codex
 
 Le profil SinglePress commande uniquement Volume +. Attendre l’autorisation et vérifier la carte avant écriture. Essai sur le LG à volume faible avec un appui puis un relâchement. Comparer les compteurs locaux et l’effet physique. Conserver les réserves de M092-P.
+
+## H-M092-R · 18 décembre 2026 · Auteur Codex
+
+Profil Q installé, bouton P26, XSHUT P25, IR P4. Conserver le résultat TV. Contrôler la LED hors tension et le motif de redémarrage, puis reprendre la stabilité sous alimentation continue. Consulter le [compte rendu](../../MILES_M092_COMPTE_RENDU.md). [Preuves](../../MILES_M092_EVIDENCE.md).

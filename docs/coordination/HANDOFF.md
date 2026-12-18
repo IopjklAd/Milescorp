@@ -481,3 +481,7 @@ Conserver le bouton sur P26 et XSHUT sur P25. Relever les compteurs après remis
 ## H-M092-O · 17 décembre 2026 · Auteur Codex
 
 Conserver le profil portable bouton P26, XSHUT P25. Le PIR reste publié sans effet sur la LED. L’essai LG avec bouton et émetteur seuls doit distinguer soumission, fin locale et réception observée. Ne pas le confondre avec la stabilité tous périphériques. [Preuves](../../MILES_M092_EVIDENCE.md).
+
+## H-M092-P · 18 décembre 2026 · Auteur Codex
+
+Contrôler la LED hors tension. Conserver P26 et P25. Relever le motif de redémarrage sur console et contrôler l’alimentation avant de refaire les 30 minutes. Comparer les trames du Grove et de la télécommande avant nouvel essai TV. Pour M046.1 prévoir le profil 1.1, motion_01, la fraîcheur et la séparation des démarrages. API inchangée. [Preuves](../../MILES_M092_EVIDENCE.md).

@@ -84,3 +84,7 @@ Pour un essai du bouton seul, faire des appuis de 2 s maximum séparés de 3 s. 
 ## M092-G · Broche du bouton
 
 Le profil de comparaison utilise le bouton sur GPIO26 et XSHUT sur GPIO25. Le profil de bouton par défaut reste GPIO5. Vérifier `button_gpio` sur `/api/capabilities` et `button_diag.gpio` sur `/api/telemetry` avant tout essai. Les deux valeurs doivent correspondre à la broche du montage. Le collecteur commun accepte les deux entiers 5 et 26 pour le diagnostic. Le contrôle de terrain de M092-G exige explicitement 26, XSHUT 25 et le mode portable. Les unités, le filtrage, les compteurs et les routes sont inchangés.
+
+## M092-P · Résultat du 17 décembre 2026
+
+Le profil portable P26 a compté une soumission et une fin locale du périphérique RMT. Aucune réaction du LG observée par l’opérateur. Le code Volume + reste candidat. Le champ received conserve sa valeur nulle. Voir les [preuves de l’essai](../../../../MILES_M092_EVIDENCE.md).

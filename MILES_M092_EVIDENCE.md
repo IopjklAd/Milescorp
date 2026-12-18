@@ -561,3 +561,64 @@ Avant modification, les 224 observations comparables avec PIR actif et bouton re
 | /api/telemetry | 514 | 44,25 | 63,83 | 85,33 | 1 428,96 |
 
 Le maximum de télémétrie est une latence de bout en bout. Il ne prouve pas une interruption d’échantillonnage de durée équivalente. Cette courte série ne remplace pas la stabilité avec l’émetteur raccordé.
+
+## M092-P · 17 et 18 décembre 2026 · Émission locale et observation du LG
+
+Base du firmware et du suivi vérifiée sur la branche distante et en local `539713eeddfee41a46f8f1d61b8680f5815b5e43`. Aucun changement du code, du binaire ou des seuils. Collecteur Windows indépendant de M046, validation des réponses avec check_http, contrôle privé de l’identité et du profil, GET uniquement. Durées depuis le début de la capture. Les instants sont ceux des interrogations et ne datent pas précisément les fronts électriques.
+
+### Essai mobile du 17 décembre
+
+Montage déclaré avec bouton P26 et Grove 101020026 sur P4, BreadVolt, sans PIR, LED externe ni SEN0378. Pas de mesure électrique indépendante. Profil portable, démarrage unique observé. La caméra avait montré une lumière lors d’un essai indépendant du module. Elle ne confirme pas la trame de cet essai.
+
+| Début de requête (s) | Armé | Soumissions | Fins locales | Défaut |
+|---:|---|---:|---:|---|
+| 0,058 | non | 0 | 0 | non |
+| 104,574 | oui | 0 | 0 | non |
+| 109,165 | non | 1 | 1 | non |
+
+Sur 308 réponses actionneurs, 9 observations armées, 116 avec une fin locale, aucune occupée au moment sondé. Au dernier diagnostic, 36 333 lectures du bouton, 12 fronts bruts, 6 appuis et 6 relâchements filtrés, écart maximal de lecture 62 ms. Le compteur IR reste à 1. Le code construit 34 symboles, octets 04 FB 02 FD, bit faible en premier, porteuse demandée de 38 kHz. Aucune mesure de la fréquence effective, de la puissance, de la visée ou des impulsions. **FAIL fonctionnel sur cet essai**. L’opérateur n’a vu aucune réaction du LG 49LF5400-ZB. Volumes initial et final non chiffrés. Réception indéterminée.
+
+Sur 423,004 s, 1 584 requêtes conformes sur 1 596 (99,25 %). Douze expirations, dont quatre sur sensors, deux sur telemetry, deux sur actuators et une sur chacune de status, ping, health et capabilities. Neuf routes contrôlées. Pic de 2 160,10 ms sur actuators. Sur sensors, médiane 172,05 ms, P95 298,01 ms, P99 516,04 ms, maximum 1 968,89 ms. Plus long intervalle entre débuts de lectures capteurs réussies 12,854 s. Aucun redémarrage détecté, compteur de reconnexion nul. Les 306 réponses capteurs contiennent 149 publications distinctes du bouton. Distance toujours indisponible. Les 170 réponses avec PIR déclaré valide après stabilisation sont exclues des mesures physiques, entrée sans module.
+
+### Préparation du 18 décembre
+
+Deux contrôles sans réponse, quatre puis cinq expirations sur sensors avant confirmation de la mise en service du montage complet. Carte confirmée hors tension à ce moment. Ces contrôles sont distincts de la campagne de stabilité.
+
+### Montage complet du 18 décembre
+
+Mise sous tension confirmée après les deux contrôles carte éteinte. Les dix premières requêtes du lanceur ont aussi expiré avant la première réponse valide, pendant l’attente de mise en service. Elles restent comptabilisées séparément. Temps relatifs au lancement du collecteur. Contrôle de trois routes toutes les 400 ms visées au début, avec les six autres toutes les 10 s, puis neuf routes toutes les 5 s après le geste. Les requêtes sont séquentielles, une expiration retarde les suivantes.
+
+- À +20,119 s, première requête capteurs réussie, uptime 4 145 ms. PIR disponible à +77,490 s. Les trois périphériques d’entrée publient ensemble.
+- À +175,188 s, armement. À +177,911 s, une soumission, busy vrai, LED commandée allumée. À +178,387 s, fin locale, busy faux, LED commandée éteinte. Distance valide à 249 mm de part et d’autre, même publication 3217. Le bouton passe de la séquence 84 à 85 et le PIR de 57 à 58. Cela montre la continuité des réponses autour de l’émission sans dater une acquisition optique pendant la trame.
+- **Éclair IR vu à la caméra par l’opérateur** sur le banc. Cette observation ne décode ni la porteuse ni le contenu. L’opérateur signale que la LED verte ne fonctionne plus. Les 28 commandes d’allumage observées sur 549 lectures ne prouvent pas l’allumage physique. Vérifier hors tension le trajet P13, la résistance, la polarité et les contacts avant de remplacer un composant. Le résultat positif M092-O reste propre au montage précédent.
+- Dernière réponse capteurs du premier démarrage à +300,311 s, uptime 283 091 ms. Sept expirations à partir de +305,206 s. Nouvelle requête capteurs réussie à +319,841 s, uptime 4 204 ms, identifiant de démarrage différent, compteur IR remis à zéro. PIR de nouveau valide à +379,846 s. L’opérateur ne signale aucune intervention à cet instant. **Redémarrage inattendu**. Pas de console série sur batterie ni de motif de redémarrage dans les données HTTP.
+- Dernières télémétries de chaque démarrage avant perte de contact, respectivement 15 097 et 29 114 lectures internes du bouton, 60 et 16 fronts bruts, 26 et 7 cycles filtrés, écart maximal 112 ms. Ces cycles ne constituent pas un décompte indépendant des gestes. Les contacts intermittents restent à investiguer.
+- À +854,996 s, dernière réponse capteurs avant la seconde coupure, 266 mm valides. À +855,080 s, télémétrie reçue, mémoire libre 209 600 octets. Les expirations reprennent à +855,081 s. La passerelle du PC répondait pendant cette panne, la résolution locale de l’adresse de la carte était incomplète. Ni l’autonomie réelle de la BreadVolt ni la tension sous charge n’ont été mesurées.
+
+### Mesures HTTP du montage complet
+
+Médiane, P95 et P99 au rang supérieur pour les deux centiles, maximum en ms sur les seules réponses conformes. Les pertes figurent séparément.
+
+| Route | Réponses | P50 | P95 | P99 | Max |
+|---|---:|---:|---:|---:|---:|
+| / | 147 | 44,49 | 65,11 | 446,91 | 460,93 |
+| /api/actuators | 549 | 43,55 | 63,50 | 75,64 | 503,44 |
+| /api/capabilities | 148 | 46,88 | 63,69 | 390,65 | 400,21 |
+| /api/echo | 148 | 45,09 | 68,41 | 503,50 | 513,11 |
+| /api/health | 147 | 43,81 | 64,78 | 252,15 | 276,87 |
+| /api/ping | 147 | 43,80 | 61,83 | 260,45 | 458,40 |
+| /api/sensors | 549 | 173,23 | 292,78 | 318,12 | 1 246,85 |
+| /api/status | 147 | 44,92 | 65,45 | 434,05 | 532,78 |
+| /api/telemetry | 549 | 44,66 | 63,93 | 78,92 | 421,77 |
+
+Sur 549 réponses capteurs, 394 ont les trois valeurs valides. La distance est valide dans 103 réponses avec mouvement et 28 avec bouton pressé. Aucune valeur périmée ni régression de séquence observée au sein d’un démarrage. Aucun constat possible pendant les silences. Déduplication par démarrage, capteur, séquence et instant de mesure.
+
+| Entrée | Réponses valides | Publications observées distinctes | Âge max (ms) | Limites |
+|---|---:|---:|---:|---|
+| Distance | 545 | 229 dont 225 valides | 2 017 | Quatre invalides de statut 7 masquées. Valeurs valides de 2 à 863 mm, médiane 266 mm, scène non étalonnée |
+| Bouton | 549 | 220 | 1 998 | 28 réponses avec appui, pas de comptage physique exhaustif |
+| PIR | 398 | 180 | 1 998 | 151 indisponibles pendant les deux démarrages, 107 réponses à 1 |
+
+La mémoire libre observée varie de 207 096 à 213 020 octets sur deux démarrages. Les 147 lectures de statut indiquent zéro reconnexion. Un redémarrage remet les compteurs à zéro. Ces mesures n’excluent pas un incident réseau ou une défaillance d’alimentation.
+
+**FAIL stabilité.** Capture principale de 1 843,566 s. Après les dix expirations initiales, 2 531 réponses conformes sur 3 030 tentatives (83,53 %) en 1 823,447 s. Les 499 expirations se répartissent en 7 lors du redémarrage et 492 sans récupération constatée. Par route, 56 sur la racine, health, status et ping chacune et 55 sur chacune des cinq autres. Une sonde de prolongation distincte chevauchant la fin du test a échoué neuf fois sur sensors et s’est arrêtée sans connexion après 42,006 s. Elle ne prolonge pas la durée de fonctionnement prouvée. État de l’alimentation lors de la seconde coupure non confirmé.

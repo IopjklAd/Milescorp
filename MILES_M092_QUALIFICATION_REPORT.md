@@ -4,6 +4,18 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-P · 18 décembre 2026 · Essai infrarouge sur LG
+
+**PARTIAL pour M092. Stabilité et commande TV en échec.** Le 18 décembre, sur le banc complet alimenté par BreadVolt, le PIR et l’IR partagent le 3V3 de la BreadVolt avec une masse commune à l’ESP32. Le télémètre, le PIR et le bouton ont publié ensemble. Le geste P26 a déclenché une commande IR pendant les acquisitions et l’opérateur a vu un éclair à la caméra. Il signale que la LED verte ne fonctionne plus malgré la commande logique. Aucune panne de composant isolée.
+
+**FAIL pour la continuité sur 30 minutes.** Surveillance de 1 823,447 secondes à partir du début de la première requête réussie. 2 531 réponses conformes sur 3 030 requêtes (83,53 %). Un redémarrage inattendu avec récupération, puis une perte de contact persistante après environ 14 minutes. Impossible de distinguer alimentation, réseau et panne logicielle avec cette seule capture. Les [preuves](MILES_M092_EVIDENCE.md) donnent les mesures par route et les tentatives hors campagne. Prochain diagnostic sur alimentation contrôlée avec journal série, contrôle de la LED hors tension et nouvelle campagne complète après investigation.
+
+**Essai TV du 17 décembre.** Le bouton P26 a armé le gestionnaire. L’ESP32 a enregistré une seule soumission et une fin locale sans défaut. L’opérateur n’a observé aucune réaction de la TV. Aucun chiffre de volume disponible. Le résultat ne permet pas de localiser la panne entre la sortie P4, l’émetteur, la propagation et le décodage par la TV.
+
+La construction de la trame correspond au code candidat documenté. Avant un nouvel essai TV, contrôler le signal du Grove sur le banc et, si possible, comparer la trame à celle de la télécommande d’origine avec un récepteur IR. Aucune modification du firmware sur cette base.
+
+Le banc mobile avec bouton et IR a fourni 1 584 réponses conformes sur 1 596 en 423 s. Les 12 expirations figurent dans les [preuves](MILES_M092_EVIDENCE.md). Le 18 décembre, l’opérateur indique que le PIR utilise le 3V3 et le GND de la BreadVolt. Les résultats du banc complet ci-dessus sont distincts de cet essai. Les résultats M092-O et antérieurs restent limités à leurs montages.
+
 ## M092-O · 17 décembre 2026 · La LED ne réagit plus au mouvement
 
 **PASS pour la modification demandée. M092 reste PARTIAL.** Le PIR continue de publier les mouvements. La LED verte indique les appuis, les émissions IR en cours et la perte de connexion Wi-Fi. Le firmware installé sur l’ESP32 classique conserve P26 pour le bouton et P25 pour XSHUT.

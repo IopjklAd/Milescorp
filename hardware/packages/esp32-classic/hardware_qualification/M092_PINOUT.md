@@ -92,3 +92,9 @@ Hors tension et câble PC retiré, réserver au Grove IR la borne 3V3 identifié
 La broche libre P26 a été confirmée par l’opérateur. [Espressif](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html) documente GPIO26 comme entrée ou sortie sur ESP32 classique. Le test utilise uniquement sa fonction numérique avec résistance de rappel interne.
 
 Hors tension, toutes sources retirées, déplacer seulement le fil du bouton côté carte de P5 vers P26. Conserver l’autre borne à GND et laisser P5 libre. Ne jamais relier les deux entrées entre elles. Le profil par défaut demande toujours le bouton sur P5. Aucun changement de XSHUT sur P25, de la LED sur P13 avec 220 Ω, du PIR sur P27, du bus SDA22/SCL21 ni de l’IR sur P4. Vérifier le profil chargé et le niveau au repos avant les appuis. Une différence de résultat permet de comparer les chemins électriques sans établir à elle seule une défaillance interne du silicium.
+
+## M092-P · 18 décembre 2026 · Variante du banc complet
+
+Profil portable installé en M092-O. Bouton P26 vers GND, LED verte P13 avec 220 Ω en série, PIR P27, télémètre SDA P22, SCL P21, XSHUT P25, émetteur P4. P5 et P16 libres pour ce montage. Le profil de compilation par défaut reste distinct.
+
+L’opérateur utilise les bornes GND et 3V3 de la BreadVolt pour le PIR. Le Grove IR utilise aussi la sortie régulée 3V3 de la BreadVolt. Le SEN0378 reste sur le 3V3 de la carte. Garder les masses communes et les deux sorties 3V3 séparées. Alimenter la carte uniquement depuis l’USB-A de la BreadVolt, sans chargeur ni VIN. Couper l’ensemble avant toute modification. Ne pas laisser le PIR alimenté quand l’ESP32 est éteint, car SIG est rappelé vers VCC_IN. Tensions et courant sous charge non mesurés.

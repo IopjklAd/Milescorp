@@ -48,3 +48,7 @@ Les deux lanceurs acceptent `-ButtonGpio 5` (par défaut) et `-ButtonGpio 26`. P
 Le lanceur exécute aussi le sketch dans un nouveau processus avec `--combined`. La broche attendue est fournie au double Arduino par le lanceur. Le double rejette les lectures sur une broche inattendue, un mauvais mode du bouton et les écritures hors sortie. Trois cycles de deux secondes sont injectés après la stabilisation du PIR. Le premier se déroule au repos, le deuxième avec mouvement, le troisième pendant une défaillance I²C. Les six réponses capteurs sont conservées dans `integration/combined.txt` et vérifiées en plus des 19 instantanés initiaux.
 
 Les profils P26 portable et P5 par défaut totalisent chacun 473 contrôles sur ce banc. Le pas de 50 ms, les niveaux électriques logiques imposés et les appels ST simulés ne reproduisent pas les conditions physiques de la carte.
+
+## M092-Q · P26 à appui simple
+
+Utiliser `-SinglePress -ButtonGpio 26 -XshutGpio 25` pour les tests natifs et la compilation privée. Le mode à geste long reste disponible avec `-VolumeTest` seul comme sélection IR. Les essais sur doubles couvrent les maintiens, le démarrage appuyé, les nouvelles pressions, les erreurs, le code NEC et trois cycles avec perturbations des autres capteurs. Voir [le profil local](../hardware_qualification/M092_HTTP.md).

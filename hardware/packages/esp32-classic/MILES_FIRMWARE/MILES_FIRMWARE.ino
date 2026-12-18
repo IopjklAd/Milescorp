@@ -112,7 +112,9 @@ void setup() {
   Serial.print(F("Bouton GPIO"));
   Serial.print(PIN_BUTTON);
   Serial.println(F(" INPUT_PULLUP (anti-rebond 50 ms)"));
-#if MILES_VOLUME_TEST
+#if MILES_SINGLE_PRESS
+  Serial.println(F("M092-Q P26 single LG Volume+"));
+#elif MILES_VOLUME_TEST
   Serial.println(F("M092 portable LG Volume+"));
 #else
   Serial.println(F("IR : verrouillé, LED : indicateur local"));
@@ -138,7 +140,9 @@ void loop() {
   // 3. Gestion des actionneurs
   const auto& pir = motionManager.lastReading();
   const auto& button = buttonManager.lastReading();
-#if MILES_VOLUME_TEST
+#if MILES_SINGLE_PRESS
+  irManager.updateSinglePress(button);
+#elif MILES_VOLUME_TEST
   irManager.updateVolumeTest(button, wifiManager.isConnected());
 #else
   irManager.update();

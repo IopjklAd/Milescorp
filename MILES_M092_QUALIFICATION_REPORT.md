@@ -4,6 +4,12 @@
 
 [Preuves expurgées](MILES_M092_EVIDENCE.md) · [Brochage à confirmer](hardware/packages/esp32-classic/hardware_qualification/M092_PINOUT.md) · [Contrat 1.1](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) · [M091.3](MILES_M091_3_QUALIFICATION_REPORT.md)
 
+## M092-Q · 18 décembre 2026 · Une commande Volume + par appui
+
+**PASS logiciel, matériel en attente.** Le [profil à appui simple](hardware/packages/esp32-classic/hardware_qualification/M092_HTTP.md) envoie Volume + au passage à l’état appuyé après filtrage de 50 ms. Le relâchement permet une nouvelle commande. Aucun redémarrage nécessaire. Le mode fonctionne sans réseau et conserve le même code NEC candidat. Un appui maintenu au démarrage doit être relâché avant usage.
+
+Les trois profils ont réussi chacun 481 vérifications sur PC. Application privée compilée et vérifiée hors ligne. Cette modification porte sur le déclenchement uniquement. La réception par le LG reste à démontrer. La LED signalée défectueuse est exclue de l’essai TV. Les réserves de stabilité restent ouvertes.
+
 ## M092-P · 18 décembre 2026 · Essai infrarouge sur LG
 
 **PARTIAL pour M092. Stabilité et commande TV en échec.** Le 18 décembre, sur le banc complet alimenté par BreadVolt, le PIR et l’IR partagent le 3V3 de la BreadVolt avec une masse commune à l’ESP32. Le télémètre, le PIR et le bouton ont publié ensemble. Le geste P26 a déclenché une commande IR pendant les acquisitions et l’opérateur a vu un éclair à la caméra. Il signale que la LED verte ne fonctionne plus malgré la commande logique. Aucune panne de composant isolée.

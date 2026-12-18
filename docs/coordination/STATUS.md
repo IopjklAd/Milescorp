@@ -468,3 +468,7 @@ PARTIAL. Éclair IR observé sur le banc, TV sans réaction. LED signalée inop�
 ## M092-P · Rectificatif du 18 décembre 2026 · Modifié-par Codex
 
 L’opérateur confirme que la batterie de la BreadVolt était épuisée lors de la perte finale de contact. Le premier redémarrage reste inexpliqué. Conserver les échecs et reprendre les 30 minutes sur alimentation continue avec journal série. Verdict global PARTIAL.
+
+## M092-Q · 18 décembre 2026 · Modifié-par Codex
+
+M092-Q · Profil local P26 à appui simple compilé et vérifié. 481 contrôles natifs réussis pour chacun des trois profils. Téléversement et essai réel en attente. M092 reste PARTIAL.

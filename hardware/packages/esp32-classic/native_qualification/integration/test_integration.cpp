@@ -50,6 +50,7 @@ void tick(unsigned long now, const char* label = nullptr) {
 int combined() {
   const char* labels[] = {"down1", "up1", "down2", "up2", "down3", "up3"};
   unsigned next = 0;
+  txDone = true;
   for (unsigned long t = 0; t <= 75000; t += 50) {
     pirLevel = (t >= 65500 && t < 69500) || (t >= 71800 && t < 73000) ? HIGH : LOW;
     if (t == 71000) Wire.status = 2;
@@ -64,7 +65,7 @@ int combined() {
     }
   }
   const auto& d = buttonManager.diagnostics();
-  if (next != 6 || d.rawEdges != 6 || d.presses != 3 || d.releases != 3 || writes) return 9;
+  if (next != 6 || d.rawEdges != 6 || d.presses != 3 || d.releases != 3 || writes != (MILES_SINGLE_PRESS ? 3 : 0)) return 9;
   return 0;
 }
 
@@ -90,6 +91,12 @@ int main(int argc, char** argv) {
   tick(2051);
   tick(2100, "button_debouncing");
   tick(2101, "button_pressed");
+#if MILES_SINGLE_PRESS
+  if (writes != 1 || !irManager.status().busy) return 11;
+  txDone = true;
+  tick(2200);
+  txDone = false;
+#endif
   Wire.reported = 1;
   Wire.rx = {1};
   Wire.status = 0;
@@ -100,7 +107,15 @@ int main(int argc, char** argv) {
   tick(10405);
   distanceMm = 486;
   tick(10406, "recovered");
-#if MILES_VOLUME_TEST
+#if MILES_SINGLE_PRESS
+  Serial.input = "ARM IR\nNEC 04 08\n";
+  buttonLevel = HIGH;
+  tick(49000); tick(49050);
+  if (writes != 1 || irManager.status().armed) return 12;
+  tick(59500); // Refresh the released sample before the next debounced edge.
+  buttonLevel = LOW;
+  tick(59960);
+#elif MILES_VOLUME_TEST
   // A serial command must have no effect in the portable sketch.
   Serial.input = "ARM IR\nNEC 04 08\n";
   buttonLevel = HIGH;
@@ -127,14 +142,15 @@ int main(int argc, char** argv) {
   Serial.input = "ARM IR\nNEC 01 02\n";
   tick(60080, "movement");
   tick(60100, "during_tx");
-  if (writes != 1 || !irManager.status().busy || ledLevel != HIGH) return 1;
+  const unsigned expected = MILES_SINGLE_PRESS ? 2 : 1;
+  if (writes != expected || !irManager.status().busy || ledLevel != HIGH) return 1;
 #if MILES_VOLUME_TEST
   for (int i=0; i<32; ++i)
     if (sent[i+1].duration1 != ((0xFD02FB04u >> i & 1) ? 1690u : 560u)) return 6;
 #endif
   txDone = true;
   tick(60160, "tx_complete");
-  if (irManager.status().completed != 1) return 2;
+  if (irManager.status().completed != expected) return 2;
   // Motion stays active after TX. Only the button or TX can light the online LED.
   if (!motionManager.lastReading().reading || ledLevel != LOW || ledManager.isOn()) return 10;
   tick(62080, "periodic");

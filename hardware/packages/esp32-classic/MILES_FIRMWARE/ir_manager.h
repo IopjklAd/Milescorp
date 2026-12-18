@@ -8,6 +8,7 @@ class IrManager {
 public:
   void begin();
   void update();
+  void updateSinglePress(const ButtonReading& button);
   void updateVolumeTest(const ButtonReading& button, bool connected);
   Outputs status() const { return out; }
 

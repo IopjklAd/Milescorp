@@ -91,6 +91,24 @@ void IrManager::update() {
   }
 }
 
+// Local test only. Require a filtered release at startup and after every press.
+// Consume the edge before submission, even on failure. Never replay a held key.
+void IrManager::updateSinglePress(const ButtonReading& button) {
+  const uint32_t now = millis();
+  pollTransmission(now);
+  if (!ready || out.fault || !button.available || !button.valid ||
+      now - uint32_t(button.sampled_at_ms) >= SENSOR_STALE_THRESHOLD_MS) {
+    gesture = Gesture::WaitRelease;
+    return;
+  }
+  if (!button.reading) {
+    gesture = Gesture::Idle;
+  } else if (gesture == Gesture::Idle) {
+    gesture = Gesture::WaitRelease;
+    if (!out.busy) transmit(0x04, 0x02, now);
+  }
+}
+
 // Called instead of the serial parser only in the portable test sketch.
 // Use stable button levels, never the number of periodic publications.
 void IrManager::updateVolumeTest(const ButtonReading& button, bool connected) {

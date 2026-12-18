@@ -82,9 +82,15 @@ static const uint32_t BUTTON_PERIOD_MS = 2000UL;
 // ---------------------------------------------------------------------------
 static const uint32_t IR_FREQUENCY_HZ = 38000;
 // Opt-in portable bench. The default profile keeps local serial control.
+#ifndef MILES_SINGLE_PRESS
+#define MILES_SINGLE_PRESS 0
+#endif
 #ifndef MILES_VOLUME_TEST
 #define MILES_VOLUME_TEST 0
 #endif
+static_assert(MILES_SINGLE_PRESS == 0 ||
+              (MILES_SINGLE_PRESS == 1 && MILES_VOLUME_TEST && PIN_BUTTON == 26),
+              "Single press requires portable P26 profile");
 static_assert(MILES_VOLUME_TEST == 0 || MILES_VOLUME_TEST == 1, "Invalid volume test mode");
 // Full M092 rig. Set to 0 at build time for a rig without PIR.
 #ifndef MILES_PIR_FITTED

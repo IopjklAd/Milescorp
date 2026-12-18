@@ -88,3 +88,11 @@ Le profil de comparaison utilise le bouton sur GPIO26 et XSHUT sur GPIO25. Le pr
 ## M092-P · Résultat du 17 décembre 2026
 
 Le profil portable P26 a compté une soumission et une fin locale du périphérique RMT. Aucune réaction du LG observée par l’opérateur. Le code Volume + reste candidat. Le champ received conserve sa valeur nulle. Voir les [preuves de l’essai](../../../../MILES_M092_EVIDENCE.md).
+
+## M092-Q · Profil local à appui simple
+
+Option explicite `-SinglePress -ButtonGpio 26 -XshutGpio 25`. Ce profil remplace le geste long puis court du mode portable. Au démarrage, attendre un état relâché stable. Chaque nouvel appui filtré à 50 ms soumet une seule trame NEC Volume + (04, 02) sur P4, sans répétition. Relâcher complètement avant de réappuyer. Un maintien, un démarrage appuyé et une publication périodique ne déclenchent aucune répétition.
+
+La commande fonctionne même sans Wi-Fi, PIR ou télémètre. Ne pas transporter le montage sous tension avec le bouton exposé. Aucune commande réseau ou série. Un appui survenu pendant une émission en cours est ignoré sans mise en attente. Un défaut RMT bloque les envois. Après une lecture invalide ou périmée, un relâchement est requis. Des contacts intermittents qui simulent plusieurs cycles filtrés peuvent produire plusieurs commandes.
+
+Le champ volume_test vaut vrai pour les deux variantes portables. Identifier le profil par le bandeau série M092-Q ou les options du binaire vérifié. Le champ armed reste faux en mode direct. Comparer submitted et completed_local avant et après le geste. Seul l’affichage du téléviseur permet de confirmer l’effet attendu.

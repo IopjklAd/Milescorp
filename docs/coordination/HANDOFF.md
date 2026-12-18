@@ -489,3 +489,7 @@ Contrôler la LED hors tension. Conserver P26 et P25. Relever le motif de redém
 ## M092-P · Rectificatif du 18 décembre 2026 · Modifié-par Codex
 
 L’opérateur confirme que la batterie de la BreadVolt était épuisée lors de la perte finale de contact. Le premier redémarrage reste inexpliqué. Conserver les échecs et reprendre les 30 minutes sur alimentation continue avec journal série. Verdict global PARTIAL.
+
+## H-M092-Q · 18 décembre 2026 · Auteur Codex
+
+Le profil SinglePress commande uniquement Volume +. Attendre l’autorisation et vérifier la carte avant écriture. Essai sur le LG à volume faible avec un appui puis un relâchement. Comparer les compteurs locaux et l’effet physique. Conserver les réserves de M092-P.

@@ -161,6 +161,31 @@ int main() {
   ir.begin(); hold(); confirm(); hold(); confirm();
   check(writes==base+2 && ir.status().fault && !ir.status().submitted,
         "failed portable submission never retries");
+  ir.begin();
+  sendOk = true;
+  txDone = false;
+  const unsigned initial = writes;
+  auto press = [&](bool down) {
+    key.reading = down;
+    key.sampled_at_ms = clockMs;
+    ir.updateSinglePress(key);
+  };
+  press(true);
+  check(writes == initial, "single held on startup");
+  press(false); press(true);
+  check(writes == initial+1 && ir.status().busy, "single press fires immediately");
+  txDone = true;
+  clockMs += 100; press(true);
+  clockMs += 6000; press(true);
+  check(writes == initial+1 && ir.status().completed==1, "no repeat on periodic hold");
+  press(false); press(true); press(false);
+  check(writes == initial+2 && ir.status().completed==2, "second press without reboot");
+  key.valid=false; press(true); key.valid=true; press(true);
+  check(writes == initial+2, "invalid press consumed");
+  press(false); clockMs+=5000; ir.updateSinglePress(key); press(true);
+  check(writes == initial+2, "stale input cannot arm");
+  sendOk=false; press(false); press(true); press(false); press(true);
+  check(ir.status().fault && writes==initial+3, "no retries after RMT failure");
   std::cout << "PASSED: " << passed << "\nFAILED: " << failed << '\n';
   return failed != 0;
 }

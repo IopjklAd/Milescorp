@@ -11,9 +11,15 @@ param(
     [switch]$NativeOnly,
     [ValidateSet('16','25')][string]$XshutGpio = '16',
     [switch]$VolumeTest,
+    [switch]$SinglePress,
     [ValidateSet('5','26')][string]$ButtonGpio = '5'
 )
 $ErrorActionPreference = 'Stop'
+
+if ($SinglePress) {
+    if ($ButtonGpio -ne '26') { throw 'SinglePress requires ButtonGpio 26' }
+    $VolumeTest = $true
+}
 if (!$Firmware) { $Firmware = Join-Path $PSScriptRoot '..\MILES_FIRMWARE' }
 $Firmware = (Resolve-Path -LiteralPath $Firmware).Path
 $OutputRoot = (Resolve-Path -LiteralPath $OutputRoot).Path
@@ -22,6 +28,7 @@ $profileFlags = @()
 if ($XshutGpio -ne '16') { $profileFlags += "-DMILES_XSHUT_GPIO=$XshutGpio" }
 if ($ButtonGpio -ne '5') { $profileFlags += "-DMILES_BUTTON_GPIO=$ButtonGpio" }
 if ($VolumeTest) { $profileFlags += '-DMILES_VOLUME_TEST=1' }
+if ($SinglePress) { $profileFlags += '-DMILES_SINGLE_PRESS=1' }
 $journal = Join-Path $run.FullName 'commands.txt'
 $hashes = Join-Path $run.FullName 'sources.txt'
 $summary = Join-Path $run.FullName 'summary.txt'
@@ -98,6 +105,7 @@ function Invoke-Campaign([string]$Name, [string[]]$Sources, [string[]]$Units, [s
                 Invoke-Logged '.\campaign.exe' @('--combined') 'combined.txt'
                 $verifyArgs += @('--xshut', $XshutGpio, '--button', $ButtonGpio, '--combined', 'combined.txt')
                 if ($VolumeTest) { $verifyArgs += '--portable' }
+                if ($SinglePress) { $verifyArgs += '--single' }
             }
             Invoke-Logged $Python $verifyArgs 'assertions.txt'
             $results = 'assertions.txt'

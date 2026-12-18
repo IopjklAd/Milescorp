@@ -189,3 +189,7 @@ M092-O installé et vérifié. PASS pour la LED indépendante du PIR et quatre c
 ## M092-P · 18 décembre 2026
 
 PARTIAL. Éclair IR observé sur le banc, TV sans réaction. LED signalée inopérante. Stabilité FAIL, redémarrage inattendu puis perte de contact, 2 531 réponses sur 3 030 après mise en service. [Rapport](../../../../MILES_M092_QUALIFICATION_REPORT.md).
+
+## M092-P · Rectificatif du 18 décembre 2026 · Modifié-par Codex
+
+L’opérateur confirme que la batterie de la BreadVolt était épuisée lors de la perte finale de contact. Le premier redémarrage reste inexpliqué. Conserver les échecs et reprendre les 30 minutes sur alimentation continue avec journal série. Verdict global PARTIAL.

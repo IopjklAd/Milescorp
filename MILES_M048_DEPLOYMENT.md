@@ -2,6 +2,12 @@
 
 19 décembre 2026 · [Qualification](MILES_M048_QUALIFICATION_REPORT.md) · [Preuves](MILES_M048_EVIDENCE.md) · [Modèle systemd](deploy/m048/miles-api-m048.service.in)
 
+## État vérifié le 19 décembre 2026
+
+L’opérateur a installé le service permanent le 19 décembre. Contrôle SSH du même jour sur le PC Debian, unité `miles-api-m048.service` active et activée dans multi-user.target. Le démarrage automatique après redémarrage du PC reste à vérifier physiquement. Aucun redémarrage ni aucune réinstallation pendant la finalisation.
+
+Le compte dynamique utilise une base permanente privée. Le service utilisateur de qualification est arrêté. Les commandes de préparation et d’installation ci-dessous documentent l’opération initiale. **Ne pas les relancer sur cette installation.** Pour un contrôle courant, utiliser la section de vérification. Pour toute vérification directe de SQLite, conserver les permissions en place et ouvrir la base en lecture seule sous authentification locale. [Résultats et permissions](MILES_M048_EVIDENCE.md#service-permanent).
+
 ## Séparation des installations
 
 Le service de qualification dispose de son propre répertoire, de sa propre base et d’un port de boucle locale. Il n’utilise ni les services de Stan ni leurs configurations. Le modèle seul ne doit pas être activé tel quel. Son filtre IP est fermé au réseau de la carte tant que l’adresse privée vérifiée n’est pas ajoutée localement.

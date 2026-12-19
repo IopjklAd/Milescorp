@@ -53,6 +53,39 @@ Aucun écart de valeur ou de validité sur 903 paires de même démarrage, capte
 
 ## Service permanent
 
-Contrôle du paquet de 631 fichiers réussi par l’installateur en mode --check sans privilège. Validation syntaxique par systemd-analyze verify sur une copie de contrôle pointant vers le Python système, l’exécutable définitif du venv sous /opt n’étant pas installé. Le modèle publié reste sans adresse privée. La validation de cette copie ne prouve pas l’exécution du service permanent.
+### Vérification après installation · 19 décembre 2026
 
-Le paquet et la configuration privée de préparation sont sur le PC Debian. L’installation permanente est autorisée. Le compte SSH exige une authentification sudo interactive. À 10 h 37 UTC, systemd indique encore LoadState=not-found, ActiveState=inactive et aucun processus à l’écoute sur le port dédié. Aucun lancement automatique vérifié. Le serveur utilisateur du banc a été arrêté. Une intervention locale reste nécessaire avant de contrôler la mise en service permanente.
+À 10 h 37 UTC, le premier relevé précédait l’installation. L’opérateur a ensuite confirmé la vérification des empreintes, 631 fichiers validés et le message M048 ACTIVE ENABLED. Les contrôles suivants concernent la nouvelle base permanente, distincte du banc arrêté. Les 475 contrôles logiciels et les 30 minutes de M048 n’ont pas été répétés.
+
+**Contrôle SSH en lecture seule.** Clé d’hôte vérifiée strictement. Démarrage du processus à 16 h 42 min 17 s UTC. Unité chargée, active, running et enabled avec lien dans multi-user.target. Même processus aux contrôles, aucun redémarrage automatique. Unité utilisateur de banc inactive. Écoute TCP uniquement sur 127.0.0.1:18471. L’unité installée correspond au modèle avec la seule IPv4 privée attendue ajoutée au filtre. Aucun complément d’unité, aucun rechargement en attente. L’efficacité du filtrage de paquets n’a pas été testée par injection de trafic.
+
+- Les 631 fichiers du paquet ont été comparés octet par octet aux fichiers installés. Tous appartiennent à root et aucun n’est modifiable par le groupe ou les autres utilisateurs. Répertoire applicatif 0755, app/main.py et unité 0644. Répertoire de configuration 0700 root.
+- Compte dynamique non privilégié, masque 0077, capacités effectives nulles, NoNewPrivs actif et filtre seccomp en mode 2 selon /proc. systemd indique ProtectSystem strict, ProtectHome, PrivateDevices, PrivateTmp, restrictions des espaces de noms et des familles de sockets à AF_INET et AF_UNIX. Plafond de 536 870 912 octets par fichier.
+- Valeurs lues dans le groupe de contrôle du noyau, cpu.max de 15 000 sur 100 000 µs, memory.max de 268 435 456 octets, pids.max de 64. Relevé ponctuel de 53 633 024 octets et deux tâches. Ces valeurs ne sont pas des maxima de campagne.
+- miles.service et miles-companion.service actifs, sans changement des heures d’activation observées lors du banc, zéro relance automatique indiquée pour chacun. Aucun contrôle fonctionnel exhaustif de ces services. Aucune intervention sur le mécanisme A/B.
+
+### Acquisition et relecture HTTP permanentes
+
+| Relevé UTC | Succès connecteur | Échecs | Publications | Capteurs en ligne | Séquences bouton / distance / PIR |
+|---|---:|---:|---:|---:|---|
+| 16:48:17,435 | 291 | 0 | 522 | 3/3 | 13 778 / 555 583 / 13 819 |
+| 16:48:47,494 | 316 | 0 | 567 | 3/3 | 13 793 / 556 197 / 13 834 |
+
+25 acquisitions et 45 publications supplémentaires en 30,06 s. Origine réelle, contrat 1.1, aucune erreur consécutive ni erreur des sorties aux deux relevés. Pour chacun des trois capteurs, la dernière mesure valide correspondait à une ligne d’historique de même séquence, horodatage et valeur. Les totaux d’historique et la télémétrie concordaient à 567 mesures, dont 379 binaires et 188 distances.
+
+Une borne temporelle fixe six secondes avant la première extraction a permis de relire deux fois les mêmes 513 lignes, identifiants uniques. Comparaison exacte de tous les champs malgré les insertions concurrentes. SHA-256 du tableau JSON à clés triées `2fc9b52979e5a1ced300801fa8b3c7d3f64f809418ce68ce75f45d5c3dc49c1f`. Cela établit la conservation pendant l’acquisition, sans essai de reprise de cette base après redémarrage.
+
+La lecture directe de la carte et les deux diagnostics API concordaient. LED commandée éteinte. IR non armé, inactif, sans faute, zéro soumission et zéro fin locale, réception inconnue. Aucun geste demandé ni émission déclenchée.
+
+### Contrôle local de SQLite sous authentification administrateur
+
+Le compte SSH ne pouvait pas lire la configuration privée ni la base, comme attendu. L’opérateur a exécuté sur la console Debian le vérificateur préparé pour cette mission, SHA-256 `0276cbebfa0d2e81a530bf03588913c606ae3267819a59b0844df795307b62e4`. Ouverture de qualification.db avec mode=ro et query_only, dans une transaction de lecture. Seules les métadonnées du fichier de configuration ont été examinées.
+
+```text
+config 0o600 root
+state 0o700 non-root
+database 0o600 non-root
+M048 SQL OK 606 rows 221184 bytes
+```
+
+Le contrôle local ultérieur porte sur 606 publications réelles de trois capteurs et 216 Kio logiques. integrity_check conforme, foreign_key_check vide, aucune clé dupliquée par démarrage, capteur, époque et séquence, table sensor_readings vide. Aucun changement de permission. Le nombre de lignes diffère des relevés HTTP précédents car le service continue d’acquérir.

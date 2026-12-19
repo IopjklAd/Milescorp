@@ -44,6 +44,12 @@ L’API est restée joignable pendant une perte des capteurs de 2,109 s. Elle a 
 
 ## Déploiement et réserves
 
-Le paquet et la configuration privée de préparation sont sur le PC Debian. L’installation permanente est autorisée. Le compte SSH exige une authentification sudo interactive. À 10 h 37 UTC, systemd indique encore LoadState=not-found, ActiveState=inactive et aucun processus à l’écoute sur le port dédié. Aucun lancement automatique vérifié. Le serveur utilisateur du banc a été arrêté. Une intervention locale reste nécessaire avant de contrôler la mise en service permanente.
+L’opérateur a installé le service permanent le 19 décembre. Contrôle SSH du même jour sur le PC Debian, unité `miles-api-m048.service` active et activée dans multi-user.target. Le démarrage automatique après redémarrage du PC reste à vérifier physiquement. Aucun redémarrage ni aucune réinstallation pendant la finalisation.
+
+Les 631 fichiers de production correspondent au paquet vérifié. Écoute exclusive sur la boucle locale, compte dynamique sans capacité effective, quotas CPU, mémoire et tâches confirmés dans le noyau. Les services MILES et Companion sont restés actifs aux contrôles.
+
+Sur le service permanent, les trois séquences progressent. En 30,06 s, 25 acquisitions réussies et 45 publications supplémentaires. Les 513 lignes antérieures relues à borne fixe sont identiques. Les diagnostics indiquent une LED commandée éteinte et un IR au repos sans faute. Aucune réception TV ni illumination physique testée.
+
+Le contrôle administrateur local transmis par l’opérateur confirme 606 publications réelles, 216 Kio logiques, intégrité SQLite correcte, aucune violation de clé étrangère et aucun doublon. Le fichier privé appartient à root en 0600. État privé 0700, base 0600. La conservation pendant l’acquisition est vérifiée. Le redémarrage du PC et la reprise de cette base après démarrage restent hors de ce contrôle.
 
 La capacité disque et la conservation des données doivent être surveillées. L’absence de conflit sur ce banc ne garantit pas la compatibilité avec tous les usages futurs. Aucune modification du firmware classique ou S3, de l’ISO, des services existants ou de la base personnelle. Aucun travail M094 intégré.

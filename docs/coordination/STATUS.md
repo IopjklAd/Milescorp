@@ -400,3 +400,7 @@ Aucun blocage à ce jour.
 ## 13 décembre 2026 · API v0.2.0
 
 [TASK-M046](M046.md) · PASS hors ligne, 325 contrôles historiques et 103 tests complémentaires réussis. Connecteur désactivé par défaut, qualification physique à autoriser séparément. [Rapport](../../MILES_M046_QUALIFICATION_REPORT.md).
+
+## 19 décembre 2026 · API M046.1 · Modifié-par Codex
+
+[TASK-M046.1](M046_1.md) · PASS hors ligne, 475/475. M047 reste à qualifier sur carte. [Rapport](../../MILES_M046_1_QUALIFICATION_REPORT.md).

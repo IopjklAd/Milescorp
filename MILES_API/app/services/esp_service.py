@@ -1,4 +1,6 @@
 """Queries for the configured device, independent of legacy/simulated history."""
+from collections import Counter
+
 from app.services.sensor_service import SensorService
 
 SOURCE = "esp_publication p JOIN esp_boot b ON b.id=p.boot"
@@ -33,10 +35,15 @@ class ESP32Service(SensorService):
         rows = self.database._get_connection().execute(
             f"""SELECT p.id,p.sensor_id,p.value,p.unit,p.data_origin,p.validity data_validity,
                 p.acquired_estimate_utc timestamp_utc,p.received_utc,p.uptime_ms,p.age_ms,
-                p.sampled_at_ms,p.sequence,p.epoch,p.range_status,b.firmware
-                FROM {SOURCE} WHERE {where} ORDER BY p.id DESC LIMIT ? OFFSET ?""",
+                p.sampled_at_ms,p.sequence,p.epoch,p.range_status,b.firmware,m.changed_at_ms
+                FROM {SOURCE} LEFT JOIN esp_motion m ON m.publication=p.id
+                WHERE {where} ORDER BY p.id DESC LIMIT ? OFFSET ?""",
             [*args, limit, offset])
-        return [dict(row) for row in rows]
+        results = [dict(row) for row in rows]
+        if sensor_id != "motion_01":
+            for item in results:
+                del item["changed_at_ms"]
+        return results
 
     def telemetry(self):
         rows = self.database._get_connection().execute(
@@ -47,8 +54,11 @@ class ESP32Service(SensorService):
                 GROUP BY p.sensor_id,p.unit,p.data_origin ORDER BY p.sensor_id""",
             (self.provider.device,))
         stats = [dict(x) for x in rows]
+        by_unit = Counter()
+        for stat in stats:
+            by_unit[stat["unit"]] += stat["count"]
         return dict(total_measurements=sum(x["count"] for x in stats),
                     average_value=None, statistics=stats,
-                    measurements_by_unit={x["unit"]: x["count"] for x in stats},
+                    measurements_by_unit=dict(by_unit),
                     last_update=max((x["latest"] for x in stats), default=None),
                     connector=self.provider.health_check())

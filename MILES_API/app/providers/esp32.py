@@ -7,13 +7,15 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from app.models.esp32_sensors import Frame, MAX_BYTES, ProtocolError, SPECS, STALE_MS, require
+from app.models.esp32_sensors import (
+    Frame, MAX_BYTES, PROFILES, ProtocolError, SPECS, STALE_MS, decode_actuators, require,
+)
 from app.models.sensor import DataOrigin, Sensor, SensorType
 from app.providers.base import BaseProvider
 from app.services.esp_store import outage, persist
 
 
-async def fetch(client, url, device):
+async def _read_json(client, url):
     async with client.stream("GET", url, headers={"Accept-Encoding": "identity"},
                              follow_redirects=False) as response:
         require(response.status_code == 200, "http_status")
@@ -35,7 +37,11 @@ async def fetch(client, url, device):
             require(len(body) + len(part) <= MAX_BYTES, "size")
             body.extend(part)
         require(not sizes or int(sizes[0]) == len(body), "truncated")
-        return Frame.decode(body, device)
+        return body
+
+
+async def fetch(client, url, device):
+    return Frame.decode(await _read_json(client, url), device)
 
 
 class ESP32Provider(BaseProvider):
@@ -61,8 +67,46 @@ class ESP32Provider(BaseProvider):
         self._frame = None
         self._received = None
         self._samples = {}
+        self._outputs = None
+        self._output_error = "waiting"
+        self.output_failures = 0
         self.inserted = self.successes = self.failures = 0
         self.delay = self.interval
+
+    @property
+    def inventory(self):
+        return PROFILES[self._frame.schema_version][1] if self._frame else SPECS
+
+    async def _poll_outputs(self):
+        # The actuator endpoint carries no device or boot ID. Keep this
+        # snapshot independent of the sensor transaction and its timestamps.
+        self.client.cookies.clear()
+        url = self.url.copy_with(path="/api/actuators")
+        try:
+            raw = await asyncio.wait_for(_read_json(self.client, url), self.timeout)
+            outputs = decode_actuators(raw)
+        except (TimeoutError, httpx.TimeoutException):
+            self._output_error = "timeout"
+        except ProtocolError as exc:
+            self._output_error = str(exc)
+        except (httpx.HTTPError, httpx.InvalidURL, OSError):
+            self._output_error = "communication"
+        else:
+            self._outputs = (outputs, self.clock(), self.utc().isoformat())
+            self._output_error = None
+            return
+        self.output_failures += 1
+
+    def actuator_status(self):
+        failure = self.last_error or self._output_error
+        if not self.is_active:
+            failure = "inactive"
+        if not failure and self._outputs is not None:
+            outputs, at, received = self._outputs
+            if (self.clock() - at) * 1000 < STALE_MS:
+                return dict(available=True, error=None, received_utc=received, **outputs)
+            failure = "stale"
+        return dict(available=False, error=failure, received_utc=None, led=None, ir=None)
 
     async def poll(self):
         if self._lock.locked() or self._stop.is_set():
@@ -101,8 +145,15 @@ class ESP32Provider(BaseProvider):
                 self.last_error = None
                 self.consecutive_failures = 0
                 self.delay = self.interval
+                self._outputs = None
+                if frame.schema_version == "1.1":
+                    self._output_error = "waiting"
+                    await self._poll_outputs()
+                else:
+                    self._output_error = "unsupported"
                 return True
 
+            self._outputs = None
             self.last_error = code
             self.failures += 1
             self.consecutive_failures += 1
@@ -139,12 +190,14 @@ class ESP32Provider(BaseProvider):
     def health_check(self):
         return dict(super().health_check(), enabled=True, successes=self.successes,
                     failures=self.failures, publications=self.inserted, delay_s=self.delay,
+                    schema_version=self._frame.schema_version if self._frame else None,
+                    actuator_failures=self.output_failures,
                     metrology_qualified=False, authenticated=False)
 
     def get_measurement(self, sensor_id):
-        if sensor_id not in SPECS:
+        if sensor_id not in self.inventory:
             return None
-        kind, unit = SPECS[sensor_id]
+        kind, unit = self.inventory[sensor_id]
         result = dict(sensor_id=sensor_id, type=kind, unit=unit, data_origin="real",
                       timestamp_utc=None, value=None, online=False, data_validity="unavailable",
                       error=self.last_error or "waiting", metadata={})
@@ -164,6 +217,8 @@ class ESP32Provider(BaseProvider):
                                     age_ms=x.age_ms, range_status=x.range_status,
                                     received_utc=self._received.isoformat(),
                                     uptime_ms=self._frame.uptime_ms))
+        if x.id == "motion_01":
+            result["metadata"]["changed_at_ms"] = x.changed_at_ms
         return result
 
     def get_sensor(self, sensor_id):
@@ -178,10 +233,11 @@ class ESP32Provider(BaseProvider):
                       last_error=m["error"], last_reading=m["value"], last_reading_at=acquired,
                       last_reading_validity=m["data_validity"], last_reading_origin=self.data_origin,
                       metadata=m["metadata"], consecutive_failures=self.consecutive_failures,
-                      schema_version="1.0", created_at=now, updated_at=now)
+                      schema_version=self._frame.schema_version if self._frame else "1.0",
+                      created_at=now, updated_at=now)
 
     def get_all_sensors(self):
-        return {key: self.get_sensor(key) for key in SPECS}
+        return {key: self.get_sensor(key) for key in self.inventory}
 
     def update_sensor_state(self, sensor_id, online, error=None):
         raise RuntimeError("Read-only provider")

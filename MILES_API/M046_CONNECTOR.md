@@ -40,3 +40,7 @@ L’inventaire et le détail ajoutent `data_validity` et `error`. En mode actif,
 ## Horloges et limites
 
 L’âge déclaré doit égaler la différence modulo 2³² entre uptime et instant embarqué. Estimation UTC à la première observation par soustraction de cet âge à la réception PC. Le délai réseau, la sérialisation et l’erreur d’horloge du PC restent inclus. Les filtres calendaires subissent les corrections de l’horloge hôte. La progression et la déduplication utilisent les compteurs embarqués. La fraîcheur courante utilise une échéance monotone que la répétition d’une trame ne peut repousser. Une correction UTC vers le passé peut rendre les dates de l’inventaire temporairement nulles. Après redémarrage du processus, l’échéance est reconstruite à la première trame acceptée. Une réponse gelée ou rejouée dès ce démarrage ne peut pas être authentifiée.
+
+## Extension M046.1
+
+Les sections précédentes décrivent le profil historique 1.0. Voir le [contrat 1.1 et le diagnostic des sorties](M046_1_CONNECTOR.md) pour le profil M092 et la migration additive.

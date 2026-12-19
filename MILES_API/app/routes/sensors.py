@@ -122,6 +122,8 @@ async def list_sensors(
                 "data_origin": (state.last_reading_origin or DataOrigin.UNKNOWN).value,
                 "consecutive_failures": state.consecutive_failures,
                 "schema_version": state.schema_version,
+                **({"changed_at_ms": state.metadata.get("changed_at_ms")}
+                   if isinstance(provider, ESP32Provider) and sensor_id == "motion_01" else {}),
                 "data_validity": state.last_reading_validity.value,
                 "error": state.last_error,
             }
@@ -243,6 +245,14 @@ async def get_telemetry(
     }
 
 
+@router.get("/connector/actuators")
+async def connector_actuators(provider: BaseProvider = Depends(get_provider)):
+    """Dernier diagnostic des sorties, sans commande ni confirmation de réception."""
+    if isinstance(provider, ESP32Provider):
+        return provider.actuator_status()
+    return dict(available=False, error="disabled", received_utc=None, led=None, ir=None)
+
+
 @router.get("/connector/status")
 async def connector_status(provider: BaseProvider = Depends(get_provider)):
     if isinstance(provider, ESP32Provider):
@@ -298,6 +308,8 @@ async def get_sensor(
         },
         "last_measurement": {
             "value": last_measure["value"] if last_measure else None,
+            **({"metadata": last_measure["metadata"]}
+               if isinstance(provider, ESP32Provider) and sensor_id == "motion_01" else {}),
             "unit": last_measure["unit"] if last_measure else None,
             "timestamp_utc": last_measure["timestamp_utc"] if last_measure else None,
             "data_origin": last_measure["data_origin"] if last_measure else None,

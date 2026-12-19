@@ -4,6 +4,9 @@ from datetime import timedelta, timezone
 from app.models.esp32_sensors import MOD, require
 
 DDL = (
+    """CREATE TABLE IF NOT EXISTS esp_motion(
+       publication INTEGER PRIMARY KEY REFERENCES esp_publication(id) ON DELETE CASCADE,
+       changed_at_ms INTEGER CHECK(changed_at_ms BETWEEN 0 AND 4294967295))""",
     """CREATE TABLE IF NOT EXISTS esp_boot(
        id INTEGER PRIMARY KEY, device_id TEXT NOT NULL, boot_id TEXT NOT NULL,
        firmware TEXT NOT NULL, uptime_ms INTEGER NOT NULL,
@@ -63,6 +66,18 @@ def publication(conn, boot, uptime, x, received):
         epoch = prev["epoch"]
         step = forward(x.sequence, prev["sequence"])
         ticks = forward(x.sampled_at_ms, prev["sampled_at_ms"])
+        if x.id == "motion_01":
+            old = conn.execute("SELECT changed_at_ms FROM esp_motion WHERE publication=?",
+                               (prev["id"],)).fetchone()
+            require(old is not None, "motion_metadata")
+            if not step:
+                require(old[0] == x.changed_at_ms, "publication_conflict")
+            elif old[0] != x.changed_at_ms:
+                require(x.changed_at_ms is not None and
+                        0 < forward(x.changed_at_ms, prev["sampled_at_ms"]) <= ticks,
+                        "motion_order")
+            elif x.validity == prev["validity"] == "valid":
+                require(x.reading == prev["value"], "motion_transition")
         if not step:
             # Age may grow and the firmware may hide a formerly valid value.
             require(not ticks and x.range_status == prev["range_status"] and
@@ -74,18 +89,21 @@ def publication(conn, boot, uptime, x, received):
         require(ticks > 0, "timestamp_order")
         epoch += int(x.sequence < prev["sequence"])
     estimate = received - timedelta(milliseconds=x.age_ms)
-    conn.execute(
+    cursor = conn.execute(
         """INSERT INTO esp_publication(boot,sensor_id,epoch,sequence,sampled_at_ms,
            uptime_ms,age_ms,received_utc,acquired_estimate_utc,validity,value,unit,
            range_status,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (boot, x.id, epoch, x.sequence, x.sampled_at_ms, uptime, x.age_ms,
          now, estimate.isoformat(), x.validity, x.reading, x.unit, x.range_status, x.error))
+    if x.id == "motion_01":
+        conn.execute("INSERT INTO esp_motion(publication,changed_at_ms) VALUES(?,?)",
+                     (cursor.lastrowid, x.changed_at_ms))
     return 1
 
 
 def current_boot(conn, device):
     return conn.execute(
-        "SELECT id,boot_id,uptime_ms FROM esp_boot WHERE device_id=? ORDER BY id DESC LIMIT 1",
+        "SELECT id,boot_id,uptime_ms,firmware FROM esp_boot WHERE device_id=? ORDER BY id DESC LIMIT 1",
         (device,)).fetchone()
 
 
@@ -99,6 +117,7 @@ def persist(db, frame, received):
         conn.execute("BEGIN IMMEDIATE")
         row = current_boot(conn, frame.device_id)
         if row and row[1] == frame.boot_id:
+            require(row[3] == frame.firmware, "boot_profile")
             boot = row[0]
             if forward(frame.uptime_ms, row[2]):
                 conn.execute("UPDATE esp_boot SET uptime_ms=? WHERE id=?", (frame.uptime_ms, boot))

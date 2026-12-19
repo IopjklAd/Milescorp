@@ -91,12 +91,20 @@ def initialize_schema(conn, *, connector=False):
             for statement in extra:
                 conn.execute(statement)
             for table, columns in (
+                ("esp_motion", "publication changed_at_ms"),
                 ("esp_boot", "id device_id boot_id firmware uptime_ms"),
                 ("esp_publication", "id boot sensor_id epoch sequence sampled_at_ms uptime_ms age_ms received_utc acquired_estimate_utc validity value unit range_status error data_origin"),
                 ("esp_event", "id boot sensor_id state error received_utc uptime_ms sequence sampled_at_ms age_ms range_status")
             ):
                 if [row[1] for row in conn.execute(f"PRAGMA table_info({table})")] != columns.split():
                     raise RuntimeError(f"Invalid connector table: {table}")
+
+            motion = list(conn.execute("PRAGMA table_info(esp_motion)"))
+            links = list(conn.execute("PRAGMA foreign_key_list(esp_motion)"))
+            if ([(r[2], r[5]) for r in motion] != [("INTEGER", 1), ("INTEGER", 0)]
+                    or not any(tuple(r[2:5]) == ("esp_publication", "publication", "id")
+                               for r in links)):
+                raise RuntimeError("Invalid esp_motion identity")
 
             for table, key in (
                 ("esp_boot", ["device_id", "boot_id"]),

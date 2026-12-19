@@ -2,7 +2,7 @@
 
 19 décembre 2026 · Codex · **PARTIAL** · [Preuves détaillées](MILES_M047_EVIDENCE.md) · [Intégration](MILES_M047_INTEGRATION.md)
 
-L’ESP32 classique a transmis simultanément les mesures des trois capteurs à l’API v0.2.0 sous Windows. Les historiques, les statistiques et les dernières valeurs contrôlées concordent avec la base SQLite isolée. L’exhaustivité des appuis reste incertaine et une acquisition a expiré pendant l’endurance. Aucune anomalie justifiant une correction de l’API n’a été démontrée.
+L’ESP32 classique a transmis simultanément les mesures des trois capteurs à l’API v0.2.0 sous Windows. Les historiques, les statistiques et les dernières valeurs contrôlées concordent avec la base SQLite isolée. Les cinq appuis confirmés correspondent au compteur de la carte. L’historique périodique ne restitue que deux cycles complets et une acquisition a expiré pendant l’endurance. Aucune anomalie justifiant une correction de l’API n’a été démontrée.
 
 ## Résultats par fonction
 
@@ -12,7 +12,7 @@ L’ESP32 classique a transmis simultanément les mesures des trois capteurs à 
 | Identification | Identité attendue retrouvée, 0.1.0-dev.2 et contrat 1.1. Diagnostic compatible M092-Q. Aucun téléversement ni lecture de flash. |
 | VL53L3CX | Initialement absent pendant la préparation, puis données réelles disponibles. Cible déplacée. L’opérateur juge les distances courtes cohérentes. Aucun étalonnage effectué. |
 | PIR P27 | Préchauffage correctement signalé, transitions 0/1 et retour au repos, métadonnées de changement conservées. Pas de comptage indépendant des mouvements. |
-| Bouton P26 | Appuis et relâchements détectés. Trois gestes demandés et essai confirmé. La carte compte cinq cycles filtrés, deux cycles complets visibles dans les instantanés enregistrés. Le nombre exact de gestes n’a pas été recompté indépendamment. |
+| Bouton P26 | Comptage conforme sur cet essai. Trois appuis demandés, cinq effectivement réalisés selon la confirmation ultérieure de l’opérateur. La carte a enregistré cinq appuis et cinq relâchements. |
 | IR et LED | Cinq soumissions IR, cinq fins locales et réception inconnue. Commande LED active et inactive visible. LED débranchée. Aucun test de réception TV ou d’éclairement physique dans M047. |
 | Péremption | La même publication devient périmée sans valeur exploitable, puis la mesure suivante rétablit une valeur valide. |
 | Coupure ciblée | Après blocage MAC, retour automatique sur le même démarrage. 38,333 s entre détection de perte et reprise observée. |
@@ -39,6 +39,6 @@ Les deux premières séries sont des sondes distinctes. Les latences internes du
 
 ## Limites et suite
 
-Le nombre de cycles remonté par le firmware est supérieur au nombre d’appuis demandés. L’écart existe déjà dans le diagnostic direct. Une lecture périodique du dernier état ne permet pas de reconstituer chaque front, surtout en présence de délais réseau. Les données ne permettent pas d’attribuer cet écart à l’anti-rebond, au câblage ou à la manipulation. Pour M093, comparer les transitions électriques, les compteurs filtrés et les séquences avec des appuis chronométrés, puis reprendre la LED et l’endurance matérielle.
+Les cinq gestes confirmés concordent avec les cinq cycles filtrés et les cinq commandes IR terminées localement. Aucun surcomptage observé sur cet essai. Les instantanés SQLite montrent deux cycles complets sur cinq. Une lecture périodique du dernier état ne permet pas de reconstituer chaque transition. Pour M093, reprendre la LED et l’endurance matérielle. Si chaque transition doit être conservée, qualifier séparément cette exigence avec des appuis chronométrés.
 
 Qualification limitée au banc Windows. Aucun changement du code API, du firmware, de Debian ou des fichiers de travail tiers. Les livrables sont documentaires. Le serveur temporaire a été arrêté et la base de qualification est restée locale.
